@@ -1,13 +1,19 @@
-html,body{margin:0;padding:0;background:#0a0908;color:#e6e1d8}
+html,body{margin:0;padding:0;background:var(--ground);color:#eddfc9}
 body{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 100;-webkit-font-smoothing:antialiased}
-a{color:#e6e1d8;text-decoration:none}
-a:hover{color:#FF7A1A}
-a:focus-visible,button:focus-visible{outline:2px solid #FF7A1A;outline-offset:3px;border-radius:2px}
-::selection{background:#FF7A1A;color:#0a0908}
+a{color:#eddfc9;text-decoration:none}
+a:hover{color:#f9ecd6}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+::selection{background:var(--brand);color:#eddfc9}
 *{box-sizing:border-box}
-/* GT-002's own light. Distinct from --ui-accent (#FF7A1A) on purpose: the
-   flagship should not share its hue with link-hover and focus rings. */
-:root{--ui-accent:#FF7A1A}
+/* The page is neutral: brown, cream, and greys of cream. One brand color, a muted moss
+   sampled from the paint in his next project (hue 133, chroma about 0.06). It is rich
+   through range, near-black olive up to a cream sheen, never through saturation.
+   --brand is the color, --brand-lit is it as large type on brown, --brand-deep its shadow.
+   At rest it is only on TOUCH; elsewhere it is what a touch reveals. The GT-002 panel and
+   button keep that car's own emerald, the way every project keeps its own color. */
+:root{--ground:#1a0d06;--leather:#3b1d0c;--brand:#3a4f2b;--brand-lit:#5d744c;--brand-deep:#192311;
+  --mark:#728c61;
+  --accent:rgba(237,223,201,0.72);--soft:rgba(237,223,201,0.62);--paint:linear-gradient(100deg,#26361b,#445a35 62%,#314324)}
 /* Section titles are real h2/h3 for screen-reader section-jump + document outline;
    these resets keep their visual treatment identical to the former divs. */
 h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
@@ -16,8 +22,8 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
 /* Skip link. This is a ~6800px single page, so without it keyboard and screen
    reader users tab the whole nav and hero again every time focus returns to the
    top. Hidden until focused, then pinned over the sticky nav. */
-.skip-link{position:absolute;top:-64px;left:clamp(20px,4vw,56px);z-index:20;
-  padding:12px 18px;background:#FF7A1A;color:#0a0908;font-weight:700;font-size:14px;
+.skip-link{position:absolute;top:-64px;left:var(--gut);z-index:20;
+  padding:12px 18px;background:var(--brand);color:#eddfc9;font-weight:700;font-size:14px;
   letter-spacing:0.04em;transition:top 0.2s cubic-bezier(0.22,1,0.36,1)}
 .skip-link:focus{top:12px}
 @media (prefers-reduced-motion:reduce){.skip-link{transition:none}}
@@ -26,7 +32,8 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
   .hero-video{display:none}
 }
 
-.page{background:#0a0908;min-height:100vh;position:relative;overflow-x:clip}
+/* isolation: the glows sit at z-index -1 and must stay above this background. */
+.page{isolation:isolate;background:var(--ground);min-height:100vh;position:relative;overflow-x:clip}
 
 /* 0.5px blur softens the grain so it reads as emulsion rather than pixel
    noise. Blur costs ~39%% of the contrast, so the transfer slope is raised
@@ -44,18 +51,21 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
 .grain{
   position:fixed;inset:0;z-index:50;pointer-events:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='5' intercept='-2.2'/%3E%3CfeFuncG type='linear' slope='5' intercept='-2.2'/%3E%3CfeFuncB type='linear' slope='5' intercept='-2.2'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:240px 240px;opacity:0.07;mix-blend-mode:overlay;
+  background-size:240px 240px;opacity:0.11;mix-blend-mode:overlay;
   filter:blur(0.5px);
 }
+
 
 /* Scroll reveals. Gated behind .js (set by an inline script in <head>) so that
    with JS off or broken nothing is ever left invisible - the content simply
    renders normally. Transform+opacity only, both compositor-friendly, so this
    does not cause layout work while scrolling. */
-.js [data-reveal]{opacity:0;transform:translateY(22px);
+.js [data-reveal]{--from:clamp(40px,6vw,96px);opacity:0;transform:translateX(calc(-1 * var(--from)));
   transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1);
   transition-delay:var(--d,0ms)}
 .js [data-reveal="fade"]{transform:none}
+/* Whatever sits right of its image, or in the right column, arrives from there. */
+.js :is(.split-copy-left,.split-copy-center,.about-side)[data-reveal]:not(.is-in){transform:translateX(var(--from))}
 /* Failsafe: script.js never announced itself, so show everything rather than
    leaving the page blank. */
 .js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none}
@@ -75,7 +85,7 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
    beneath it. The tint has to sit ON TOP of those stages rather than on .nav,
    because a background on .nav paints behind its own children - the stages would
    then be sampling near-black and there would be nothing to refract. */
-.nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 32px;padding:20px clamp(20px,4vw,56px);border-bottom:1px solid rgba(230,225,216,0.22);position:sticky;top:0;z-index:5;background:transparent}
+.nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 32px;padding:20px var(--gut);border-bottom:1px solid rgba(237,223,201,0.22);position:sticky;top:0;z-index:5;background:transparent}
 .nav-glass{position:absolute;inset:0;pointer-events:none}
 .nav-glass__stage,.nav-glass__edge{position:absolute;inset:0}
 /* What everyone gets before script.js runs, and what engines without SVG filters
@@ -88,7 +98,7 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
    4px blur - cream nav text needs 0.60 to clear 4.5:1 (it lands at 4.61:1). The
    reference value would give 1.4:1. The brief calls the tint adjustable and the
    displacement fixed, so this is the parameter that gives. */
-.nav-glass__tint{position:absolute;inset:0;background:rgba(10,9,8,0.60)}
+.nav-glass__tint{position:absolute;inset:0;background:rgba(20,10,5,0.78)}
 /* The glass stages are absolutely positioned, so they paint above any static
    in-flow content - which is the nav's own text. pointer-events:none hides this
    from hit-testing, so the links still respond while the wordmark sits blurred
@@ -101,15 +111,14 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
    two places light collects on a real pane. */
 .nav::before,.nav::after{content:"";position:absolute;left:0;right:0;height:1px;pointer-events:none}
 .nav::before{top:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28) 22%,rgba(255,255,255,0.10) 62%,transparent)}
-.nav::after{bottom:-1px;background:linear-gradient(90deg,transparent,rgba(255,122,26,0.20) 38%,transparent 78%)}
+.nav::after{bottom:-1px;background:linear-gradient(90deg,transparent,rgba(237,223,201,0.16) 38%,transparent 78%)}
 /* Anchor targets must clear the sticky nav (~62px) instead of hiding under it. */
-#work,#about,#contact,#gt-002-film,#more{scroll-margin-top:72px}
+#work,#about,#contact,#gt-002-film,#gt-002,#more{scroll-margin-top:calc(var(--nav) + 4px)}
+html{color-scheme:dark;scrollbar-color:var(--brand-lit) var(--ground)}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.logo{font-weight:900;font-size:15px;letter-spacing:0.14em;font-variation-settings:'wdth' 118}
+.logo{font-weight:900;font-size:15px;letter-spacing:0.14em;font-variation-settings:'wdth' 125}
 .spacer{flex:1}
-.nav-role{font-size:13px;color:rgba(230,225,216,0.8)}
-@media (max-width:899px){.nav-role{display:none}}
 .nav-links{display:flex;gap:clamp(16px,3vw,40px);font-size:13px;letter-spacing:0.18em;font-weight:600}
 
 /* Below ~480px the logo + 3 links no longer fit one row; let the links wrap
@@ -125,51 +134,47 @@ html{scroll-behavior:smooth}
 /* Placeholder for unfilled imagery — replace with real <img>/<video> */
 .img-slot{
   width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;
-  padding:16px;background:linear-gradient(135deg,#17150f,#0a0908);color:rgba(230,225,216,0.6);
-  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.07em;text-transform:uppercase;line-height:1.6;
+  padding:16px;background:linear-gradient(135deg,#17150f,#0a0908);color:rgba(237,223,201,0.6);
+  font-size:11px;letter-spacing:0.07em;text-transform:uppercase;line-height:1.6;
 }
 
 /* Hero film */
-.hero-film{position:relative;height:min(92vh,900px);overflow:hidden}
+.hero-film{position:relative;height:min(92vh,56.25vw);overflow:hidden}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .hero-film .img-slot{position:relative;z-index:1}
 /* Once a real <source> is added to .hero-video, script.js adds this class
    and hides the placeholder so the actual footage shows through. */
 .hero-film.has-video .img-slot{display:none}
-.hero-film-darken{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%, rgba(10,9,8,0) 42%, rgba(10,9,8,0.72) 100%)}
-.hero-film-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(140% 110% at 50% 35%, rgba(10,9,8,0) 45%, rgba(10,9,8,0.5) 100%)}
+.hero-film-darken{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%, rgba(26,13,6,0) 42%, rgba(26,13,6,0.72) 100%)}
+.hero-film-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(140% 110% at 50% 35%, rgba(26,13,6,0) 45%, rgba(26,13,6,0.5) 100%)}
 
 /* Intro */
-.intro{padding:clamp(56px,9vw,128px) clamp(20px,4vw,56px);border-bottom:1px solid rgba(230,225,216,0.16)}
-.intro-name{margin:0;font-weight:900;font-size:clamp(44px,8vw,120px);line-height:0.94;letter-spacing:0.01em;font-variation-settings:'wdth' 118;text-wrap:balance}
-.intro-tag{font-weight:800;font-size:clamp(20px,2.1vw,35px);line-height:1.1;letter-spacing:0.06em;color:rgba(230,225,216,0.6);font-variation-settings:'wdth' 112;margin-top:14px;text-wrap:balance}
+.intro{padding:clamp(56px,9vw,128px) var(--gut);border-bottom:1px solid rgba(237,223,201,0.16)}
+.intro-name{margin:0;font-weight:900;font-size:clamp(44px,8vw,120px);line-height:0.94;letter-spacing:0.01em;font-variation-settings:'wdth' 125;text-wrap:balance}
+.intro-tag{font-weight:800;font-size:clamp(20px,2.1vw,35px);line-height:1.1;letter-spacing:0.06em;color:rgba(237,223,201,0.6);font-variation-settings:'wdth' 112;margin-top:14px;text-wrap:balance}
 .intro-tag span{white-space:nowrap}
 .intro-tag i{font-style:normal}
-.intro-copy{max-width:52ch;font-size:clamp(17px,1.4vw,21px);line-height:1.65;color:rgba(230,225,216,0.86);margin:40px 0 0;text-wrap:pretty}
+.intro-copy{max-width:52ch;font-size:clamp(17px,1.4vw,21px);line-height:1.65;color:rgba(237,223,201,0.86);margin:40px 0 0;text-wrap:pretty}
 
 /* Work */
 .work{padding:clamp(48px,7vw,96px) 0 0}
-.work-heading{padding:0 clamp(20px,4vw,56px) 26px;font-weight:900;font-size:clamp(22px,2.6vw,36px);letter-spacing:0.01em;font-variation-settings:'wdth' 118}
+.work-heading{padding:0 var(--gut) 26px;font-weight:900;font-size:clamp(22px,2.6vw,36px);letter-spacing:0.01em;font-variation-settings:'wdth' 125}
 
-.tile-gt002{position:relative;height:min(96vh,860px);overflow:hidden;border-top:1px solid rgba(230,225,216,0.16)}
+.tile-gt002{position:relative;height:min(96vh,860px);overflow:hidden;border-top:1px solid rgba(237,223,201,0.16)}
 .tile-gt002-shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(110% 100% at 50% 30%, rgba(48,10,6,0) 28%, rgba(30,6,4,0.82) 100%)}
-.tile-gt002-copy{position:absolute;z-index:4;left:clamp(20px,4vw,56px);bottom:36px;pointer-events:none;display:flex;flex-direction:column;gap:12px}
+.tile-gt002-copy{position:absolute;z-index:4;left:var(--gut);bottom:36px;pointer-events:none;display:flex;flex-direction:column;gap:12px}
 /* The whole GT-002 image is a click target for the case study, sitting under
    the copy so the two visible links keep their own behaviour. It is hidden
    from assistive tech and skipped in the tab order because "Read the case
    study" right above it already goes to the same place - this is a bigger
    mouse target, not a second link. */
 .tile-gt002-link{position:absolute;inset:0;z-index:1;display:block}
-/* Third-party validation on the best-performing piece — stated once, quietly,
-   in the accent colour rather than as a loud badge. */
-.tile-gt002-badge{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:#FF7A1A;margin-bottom:-2px}
-.tile-gt002-title{font-weight:900;font-size:clamp(48px,8vw,128px);line-height:0.92;font-variation-settings:'wdth' 118;color:#e6e1d8}
-.tile-gt002-desc{font-size:clamp(14px,1.2vw,17px);color:rgba(230,225,216,0.72);max-width:40ch}
+.tile-gt002-title{font-weight:900;font-size:clamp(48px,8vw,128px);line-height:0.92;font-variation-settings:'wdth' 125;color:#eddfc9}
+.tile-gt002-desc{font-size:clamp(14px,1.2vw,17px);color:rgba(237,223,201,0.72);max-width:40ch}
 .tile-gt002-links{display:flex;flex-wrap:wrap;align-items:baseline;gap:38px;margin-top:16px}
-.link-case-study{pointer-events:auto;font-size:clamp(17px,1.5vw,23px);font-weight:800;letter-spacing:0.005em;padding-bottom:8px;border-bottom:2px solid rgba(230,225,216,0.85);transition:border-color 0.6s cubic-bezier(0.22,1,0.36,1),color 0.6s cubic-bezier(0.22,1,0.36,1)}
-.link-case-study:hover{border-color:#FF7A1A;color:#FF7A1A}
-.link-watch-film{pointer-events:auto;font-size:15px;font-weight:600;color:rgba(230,225,216,0.6);transition:color 0.6s cubic-bezier(0.22,1,0.36,1)}
-.link-watch-film:hover{color:#e6e1d8}
+.link-case-study{pointer-events:auto;font-size:clamp(17px,1.5vw,23px);font-weight:800;letter-spacing:0.005em;padding-bottom:8px;border-bottom:2px solid rgba(237,223,201,0.85);transition:border-color 0.6s cubic-bezier(0.22,1,0.36,1),color 0.6s cubic-bezier(0.22,1,0.36,1)}
+.link-watch-film{pointer-events:auto;font-size:15px;font-weight:600;color:rgba(237,223,201,0.6);transition:color 0.6s cubic-bezier(0.22,1,0.36,1)}
+.link-watch-film:hover{color:#eddfc9}
 
 /* Whole-tile Behance links. Sit above the shade/glow layers (which are
    pointer-events:none) so the entire image is the click target, while the
@@ -184,23 +189,27 @@ html{scroll-behavior:smooth}
    every tile, top and right equal, so the corner reads identically throughout. */
 .tile-arrow{
   position:absolute;top:14px;right:14px;z-index:4;pointer-events:none;
-  width:28px;height:28px;
+  width:clamp(28px,2vw,52px);height:clamp(28px,2vw,52px);
   display:flex;align-items:center;justify-content:center;
-  font-size:12px;line-height:1;
-  color:rgba(230,225,216,0.9);background:rgba(10,9,8,0.5);
-  border:1px solid rgba(230,225,216,0.28);
+  font-size:clamp(14px,1vw,26px);line-height:1;
+  color:var(--ink);background:rgba(10,9,8,0.62);
+  border:1px solid rgba(237,223,201,0.28);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  opacity:0.72;
+  opacity:1;
   transition:opacity 0.5s cubic-bezier(0.22,1,0.36,1),color 0.5s cubic-bezier(0.22,1,0.36,1),
              border-color 0.5s cubic-bezier(0.22,1,0.36,1),background-color 0.5s cubic-bezier(0.22,1,0.36,1);
 }
 .tile-link:hover .tile-arrow,
 .tile-link:focus-visible .tile-arrow{
-  opacity:1;color:#FF7A1A;border-color:rgba(255,122,26,0.6);background:rgba(10,9,8,0.72);
+  opacity:1;color:var(--accent);border-color:rgba(237,223,201,0.7);background:rgba(10,9,8,0.72);
 }
 @media (prefers-reduced-motion:reduce){.tile-arrow{transition:none}}
 .tile-link{position:absolute;inset:0;z-index:3;display:block}
-.tile-link:focus-visible{outline:2px solid #FF7A1A;outline-offset:-4px}
+/* The whole row lights up, so the whole row is the link. .tile-link stays the one
+   keyboard and screen reader stop; this is the same destination for the mouse. */
+.split-link{position:absolute;inset:0;z-index:2}
+.split.is-hot .tile-arrow{opacity:1;border-color:rgba(237,223,201,0.7);background:rgba(10,9,8,0.72)}
+.tile-link:focus-visible{outline:3px solid var(--ink);outline-offset:-7px;box-shadow:inset 0 0 0 4px rgba(10,6,3,0.85),inset 0 0 0 7px var(--ink),inset 0 0 0 10px rgba(10,6,3,0.85)}
 /* Real imagery replacing an .img-slot placeholder. */
 .tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 
@@ -213,7 +222,7 @@ html{scroll-behavior:smooth}
 .split-daftpunk .split-media{order:1}
 
 /* External cue on the contact links, matching the tiles and the archive band. */
-.contact-arrow{margin-left:8px;font-size:0.72em;color:#FF7A1A;transition:opacity 0.5s cubic-bezier(0.22,1,0.36,1)}
+.contact-arrow{margin-left:8px;font-size:0.72em;color:var(--accent);transition:opacity 0.5s cubic-bezier(0.22,1,0.36,1)}
 
 /* Active section in the sticky nav. On a ~6700px page there was previously no
    indication of where you are. */
@@ -222,9 +231,9 @@ html{scroll-behavior:smooth}
    text over the brightest imagery that passes behind the glass measures 2.3:1 and
    fails AA; cream on the same backdrop is 7.0:1. The underline is a non-text state
    indicator, so it only needs 3:1 and clears it at 3.5:1. */
-.nav-links a:hover{color:#e6e1d8}
+.nav-links a:hover{color:#eddfc9}
 /* Hover draws the underline in from the left and retracts it to the right. */
-.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:#FF7A1A;
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--mark);
   transform:scaleX(0);transform-origin:right center;transition:transform 0.4s cubic-bezier(0.16,1,0.3,1)}
 .nav-links a:hover::after{transform:scaleX(1);transform-origin:left center}
 /* The active-section underline is one bar on .nav-links rather than one per
@@ -233,7 +242,7 @@ html{scroll-behavior:smooth}
    drawn. .nav-bar-still places it without animating (first paint, resize, font
    swap), so it only ever moves when the section actually changes. */
 .nav-links::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;pointer-events:none;
-  width:var(--bar-w,0px);background:#FF7A1A;
+  width:var(--bar-w,0px);background:var(--mark);
   transform:translateX(var(--bar-x,0px)) scaleX(var(--bar-s,0));
   transition:transform 0.55s cubic-bezier(0.16,1,0.3,1),width 0.55s cubic-bezier(0.16,1,0.3,1)}
 .nav-links.nav-bar-still::after{transition:none}
@@ -241,18 +250,18 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){.contact-arrow{transition:none}}
 
 /* Split rows (ASTON, DB11, Daft Punk) */
-.split{display:flex;flex-wrap:wrap;align-items:stretch;border-top:1px solid rgba(230,225,216,0.16)}
+.split{display:flex;flex-wrap:wrap;align-items:stretch;border-top:1px solid rgba(237,223,201,0.16)}
 .split-right{justify-content:flex-end}
 .split-left{justify-content:flex-start}
 .split-copy{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
-.split-copy-right{align-items:flex-end;text-align:right;padding:28px clamp(20px,4vw,28px) 32px clamp(20px,4vw,56px)}
-.split-copy-left{padding:28px clamp(20px,4vw,56px) 32px clamp(20px,4vw,28px)}
-.split-eyebrow{display:block;font-size:12px;font-weight:700;letter-spacing:0.16em;color:rgba(230,225,216,0.58);margin-bottom:6px}
-.split-title{font-weight:900;font-size:clamp(28px,3.6vw,58px);line-height:0.95;font-variation-settings:'wdth' 118}
-.split-desc{font-size:15px;color:rgba(230,225,216,0.72);max-width:32ch}
+.split-copy-right{align-items:flex-end;text-align:right;padding:28px var(--off) 32px var(--gut)}
+.split-copy-left{padding:28px var(--gut) 32px var(--off)}
+.split-title{font-weight:900;font-size:clamp(28px,3.6vw,58px);line-height:0.95;font-variation-settings:'wdth' 125}
+.split-desc{font-size:15px;color:rgba(237,223,201,0.72);max-width:32ch}
 /* Origins carries a full production credit, not a one-line caption — 32ch
    would run it to eight ragged lines against the image. */
 .split-desc-wide{max-width:46ch;line-height:1.6}
+.nb{white-space:nowrap}
 /* Visual line break that keeps a real word boundary in the text content —
    a bare <br> makes screen readers announce "ORIGINSCOLLECTION". */
 .title-line{display:block}
@@ -268,40 +277,42 @@ html{scroll-behavior:smooth}
    hues sat up to 220 degrees away from the light actually in frame. A shadow is
    not clipped by the element's own overflow:hidden, so the light reaches the
    dark column beside each image the way real bounce would. Hue per project. */
-/* The glow is the image itself: a copy scaled slightly past the frame, heavily
-   blurred and pushed behind. A box-shadow could only ever be one flat hue, so
-   it never lined up with what was actually at each edge; this bleeds the real
-   edge colour outward, brighter where the picture is bright. Sits at z-index -1
-   inside .split-media's own stacking context, so it is behind the photograph
-   but still above the page. */
-.split-media::before{
-  content:"";position:absolute;inset:-7% -5%;z-index:-1;pointer-events:none;
-  background-image:var(--bloom);background-size:cover;background-position:center;
-  filter:blur(44px) saturate(1.45);opacity:0.55;
-  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1);
+/* The glow is the image itself: a copy scaled past the frame, heavily blurred,
+   so each edge bleeds its own colour. It belongs to the row, not the media, and
+   sits at z-index -1 of .page: below every photograph. When it lived inside
+   .split-media, the Origins glow painted over the bottom of the ASTON image. */
+.split{position:relative;--glow-w:62%}
+.split-right{--bloom:url('uploads/bloom-aston.jpg')}
+.split-left{--bloom:url('uploads/bloom-origins.jpg');--glow-w:52%}
+.split-daftpunk{--bloom:url('uploads/bloom-daftpunk.jpg');--glow-w:min(38%,70vh,560px)}
+.split::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;left:0;width:var(--glow-w);height:100%;
+  background:var(--bloom) center/cover;filter:blur(70px) saturate(1.7);transform:scale(1.22,1.16);opacity:0.85;
+  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
+.split-right::before{left:auto;right:0}
+.split-daftpunk::before{filter:blur(60px) saturate(1.5);opacity:0.6}
+.split.is-hot::before{opacity:1}
+/* The light arrives with its photograph, not before it. */
+@media (prefers-reduced-motion:no-preference){
+  .js:not(.reveals-failed) .split:has(.split-media:not(.is-in))::before{opacity:0}
 }
-.split-media:hover::before{opacity:0.72}
-.split-daftpunk .split-media::before{inset:-9% -6%;filter:blur(36px) saturate(1.3);opacity:0.42}
-@media (prefers-reduced-motion:reduce){.split-media::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.split::before{transition:none}}
 .split-media-shade{position:absolute;inset:0;pointer-events:none}
 .split-media-shade-warm{background:radial-gradient(110% 120% at 70% 20%, rgba(40,24,4,0) 32%, rgba(24,14,2,0.82) 100%)}
 .split-media-shade-cool{background:radial-gradient(120% 100% at 30% 40%, rgba(8,18,30,0) 36%, rgba(5,12,22,0.78) 100%)}
 /* Origins Collection — icy blue light, keyed to the render's own glacial
    environment and playing against ASTON's amber directly above it. */
 /* Daft Punk — the helmets are gold and chrome; that is the piece's colour. */
-.hover-brighten:hover{filter:brightness(1.1)}
-.hover-brighten-contrast:hover{filter:brightness(1.08) contrast(1.04)}
 
 /* Automotive concepts — deliberately quieter than the hero tiles above:
    this is supporting work, not the headline act, so it gets a smaller
    caption-style heading, shorter tiles, and restrained type. */
-.concepts{border-top:1px solid rgba(230,225,216,0.1);padding-top:clamp(28px,4vw,44px)}
-.concepts-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:clamp(16px,3vw,32px);padding:0 clamp(20px,4vw,56px) 18px}
-.concepts-title{font-weight:700;font-size:13px;letter-spacing:0.14em;color:rgba(230,225,216,0.65)}
-.concepts-desc{font-size:15px;color:rgba(230,225,216,0.6);max-width:44ch}
+.concepts{border-top:1px solid rgba(237,223,201,0.1);padding-top:clamp(28px,4vw,44px)}
+.concepts-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:clamp(16px,3vw,32px);padding:0 var(--gut) 18px}
+.concepts-title{font-weight:700;font-size:13px;letter-spacing:0.14em;color:rgba(237,223,201,0.65)}
+.concepts-desc{font-size:15px;color:rgba(237,223,201,0.6);max-width:44ch}
 .concepts-grid{display:flex;flex-wrap:wrap;gap:2px}
 .concept-tile{flex:1 1 260px;position:relative;height:clamp(160px,22vw,240px);overflow:hidden;transition:filter 0.95s cubic-bezier(0.16,1,0.3,1);filter:brightness(0.9)}
-.concept-tile:hover{filter:brightness(1.06)}
+.concept-tile.is-hot{filter:none}
 .concept-tile .img-slot{position:absolute;inset:0}
 
 /* The per-project glow was removed from these tiles. It was authored against
@@ -312,12 +323,12 @@ html{scroll-behavior:smooth}
    a few points, so it muted the photograph instead of lighting it. The renders
    carry their own light; nothing is laid over them now. */
 .concept-tile{position:relative}    /* LS-1001 — teal */
-.concept-label{position:absolute;left:20px;bottom:16px;pointer-events:none;font-weight:600;font-size:13px;letter-spacing:0.08em;color:rgba(230,225,216,0.85)}
+.concept-label{position:absolute;left:20px;bottom:16px;pointer-events:none;font-weight:600;font-size:13px;letter-spacing:0.08em;color:rgba(237,223,201,0.85)}
 
 /* Daft Punk split — same quieter treatment as the concepts grid: a
    personal/character piece, kept present but visually subordinate to the
    automotive/product hero work above. */
-.split-daftpunk{border-top-color:rgba(230,225,216,0.1)}
+.split-daftpunk{border-top-color:rgba(237,223,201,0.1)}
 /* Opacity listed for the same reason as .split-left .split-media above. */
 .split-daftpunk .split-media{flex:0 1 38%;min-width:min(100%,240px);height:clamp(180px,26vw,300px);transition:filter 0.95s cubic-bezier(0.16,1,0.3,1),opacity 0.9s cubic-bezier(0.16,1,0.3,1);filter:brightness(0.82)}
 /* The source is a 4:1 letterbox that is mostly empty studio grey - the figure
@@ -336,50 +347,48 @@ html{scroll-behavior:smooth}
   .split-daftpunk .split-media{height:auto;aspect-ratio:4/3;align-self:flex-start;
     max-width:min(70vh,560px)}
 }
-.split-daftpunk .split-media:hover{filter:brightness(1)}
+.split-daftpunk.is-hot .split-media{filter:brightness(1)}
 .split-media-shade-dark{background:radial-gradient(115% 105% at 45% 35%, rgba(6,5,4,0) 36%, rgba(6,5,4,0.8) 100%)}
 /* Muted gold — same family as ASTON's #e8b04b but dimmer (6.93:1 vs 10.18:1),
    so Daft Punk regains its own colour without competing with the hero work. */
 .split-daftpunk .split-title{font-size:clamp(18px,2vw,26px);font-weight:700;color:#b8934a}
-.split-daftpunk .split-desc{font-size:13.5px;color:rgba(230,225,216,0.55)}
-.split-copy-center{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px clamp(20px,4vw,56px)}
+.split-daftpunk .split-desc{font-size:13.5px;color:rgba(237,223,201,0.55)}
+.split-copy-center{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px var(--gut)}
 
 /* Archive — a single honest band, not a grid of tiles that all lead to the
    same page. Quiet by default (this is supporting material), lifting on hover. */
-.archive{border-top:1px solid rgba(230,225,216,0.16);padding:clamp(40px,6vw,72px) clamp(20px,4vw,56px) clamp(56px,8vw,96px)}
+.archive{border-top:1px solid rgba(237,223,201,0.16);padding:clamp(40px,6vw,72px) var(--gut) clamp(56px,8vw,96px)}
 .archive-band{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:20px clamp(24px,5vw,64px);
-  padding:clamp(26px,3.5vw,40px) clamp(22px,3vw,40px);border:1px solid rgba(230,225,216,0.16);
+  padding:clamp(26px,3.5vw,40px) clamp(22px,3vw,40px);border:1px solid rgba(237,223,201,0.16);
   transition:border-color 0.6s cubic-bezier(0.22,1,0.36,1),background-color 0.6s cubic-bezier(0.22,1,0.36,1)}
-.archive-band:hover{border-color:rgba(255,122,26,0.55);background:rgba(255,122,26,0.05);color:#e6e1d8}
 .archive-band-copy{flex:1 1 340px;min-width:0}
-.archive-title{font-weight:900;font-size:clamp(22px,2.6vw,36px);letter-spacing:0.01em;font-variation-settings:'wdth' 118}
-.archive-desc{margin:12px 0 0;font-size:15px;line-height:1.6;color:rgba(230,225,216,0.6);max-width:56ch;text-wrap:pretty}
-.archive-cta{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:9px;font-family:'JetBrains Mono',monospace;
-  font-size:13px;letter-spacing:0.08em;color:#FF7A1A;padding-bottom:5px;border-bottom:1px solid rgba(255,122,26,0.45);
+.archive-title{font-weight:900;font-size:clamp(22px,2.6vw,36px);letter-spacing:0.01em;font-variation-settings:'wdth' 125}
+.archive-desc{margin:12px 0 0;font-size:15px;line-height:1.6;color:rgba(237,223,201,0.6);max-width:56ch;text-wrap:pretty}
+.archive-cta{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:9px;
+  font-size:15px;font-weight:800;letter-spacing:0;color:var(--accent);
   transition:border-color 0.6s cubic-bezier(0.22,1,0.36,1)}
-.archive-band:hover .archive-cta{border-color:#FF7A1A}
 .archive-arrow{transition:transform 0.6s cubic-bezier(0.22,1,0.36,1)}
-.archive-band:hover .archive-arrow{transform:translate(2px,-2px)}
+.archive-band.is-hot .archive-arrow{transform:translate(2px,-2px)}
 @media (prefers-reduced-motion:reduce){.archive-arrow{transition:none}}
 
 /* About */
-.about{padding:clamp(64px,11vw,160px) clamp(20px,4vw,56px) clamp(48px,7vw,96px);border-top:1px solid rgba(230,225,216,0.16);display:flex;flex-wrap:wrap;gap:clamp(32px,6vw,104px);align-items:flex-start}
+.about{padding:clamp(64px,11vw,160px) var(--gut) clamp(48px,7vw,96px);border-top:1px solid rgba(237,223,201,0.16);display:flex;flex-wrap:wrap;gap:clamp(32px,6vw,104px);align-items:flex-start}
 .about-main{flex:1 1 460px;max-width:62ch;display:flex;flex-direction:column}
-.about-heading{font-weight:900;font-size:clamp(30px,4.2vw,62px);line-height:0.98;letter-spacing:-0.005em;font-variation-settings:'wdth' 118;margin-left:-0.04em;text-wrap:balance}
+.about-heading{font-weight:900;font-size:clamp(30px,4.2vw,62px);line-height:0.98;letter-spacing:-0.005em;font-variation-settings:'wdth' 125;margin-left:-0.04em;text-wrap:balance}
 .about-heading .title-line{display:inline}
-.about-heading-dim{color:rgba(230,225,216,0.55)}
-.about-copy{margin:clamp(36px,5vw,68px) 0 0;font-size:clamp(16px,1.35vw,20px);line-height:1.65;color:rgba(230,225,216,0.88);max-width:46ch;text-wrap:pretty}
-.about-copy-secondary{margin-top:22px;line-height:1.75;color:rgba(230,225,216,0.74);max-width:min(42ch,100%)}
+.about-heading-dim{color:rgba(237,223,201,0.55)}
+.about-copy{margin:clamp(36px,5vw,68px) 0 0;font-size:clamp(16px,1.35vw,20px);line-height:1.65;color:rgba(237,223,201,0.88);max-width:46ch;text-wrap:pretty}
+.about-copy-secondary{margin-top:22px;line-height:1.75;color:rgba(237,223,201,0.74);max-width:min(42ch,100%)}
 
 .about-side{flex:0 1 260px;display:flex;flex-direction:column;gap:34px;margin-top:clamp(8px,5vw,88px);font-size:15px}
 .about-location{display:flex;flex-direction:column;gap:3px}
-.about-location-city{font-size:clamp(17px,1.5vw,21px);font-weight:700;color:rgba(230,225,216,0.9)}
-.about-location-line{font-size:15px;color:rgba(230,225,216,0.8)}
-.about-programs{display:flex;flex-direction:column;gap:14px;padding-top:26px;border-top:1px solid rgba(230,225,216,0.14)}
-.about-label{font-size:12px;letter-spacing:0.16em;color:rgba(230,225,216,0.6)}
-.about-programs-list{display:flex;flex-direction:column;gap:11px;color:rgba(230,225,216,0.82)}
+.about-location-city{font-size:clamp(17px,1.5vw,21px);font-weight:700;color:rgba(237,223,201,0.9)}
+.about-location-line{font-size:15px;color:rgba(237,223,201,0.8)}
+.about-programs{display:flex;flex-direction:column;gap:14px;padding-top:26px;border-top:1px solid rgba(237,223,201,0.14)}
+.about-label{font-size:12px;letter-spacing:0.16em;color:rgba(237,223,201,0.6)}
+.about-programs-list{display:flex;flex-direction:column;gap:11px;color:rgba(237,223,201,0.82)}
 .about-program{display:flex;align-items:center;gap:12px;line-height:1}
-.icon{flex:0 0 auto;width:15px;height:15px;display:block;background:rgba(230,225,216,0.78);
+.icon{flex:0 0 auto;width:15px;height:15px;display:block;background:rgba(237,223,201,0.78);
   mask-size:contain;mask-position:center;mask-repeat:no-repeat;
   -webkit-mask-size:contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat}
 .icon-blender{mask-image:url(./icons/blender.svg);-webkit-mask-image:url(./icons/blender.svg)}
@@ -387,54 +396,48 @@ html{scroll-behavior:smooth}
 .icon-maya{mask-image:url(./icons/autodeskmaya.svg);-webkit-mask-image:url(./icons/autodeskmaya.svg)}
 .icon-ae{mask-image:url(./icons/adobeaftereffects.svg);-webkit-mask-image:url(./icons/adobeaftereffects.svg)}
 .icon-zbrush{mask-image:url(./icons/zbrush.svg);-webkit-mask-image:url(./icons/zbrush.svg)}
+.icon-octane{mask-image:url(./icons/octanerender.svg);-webkit-mask-image:url(./icons/octanerender.svg)}
+.icon-arnold{mask-image:url(./icons/autodesk.svg);-webkit-mask-image:url(./icons/autodesk.svg)}
+.icon-geonodes{mask-image:url(./icons/geometrynodes.svg);-webkit-mask-image:url(./icons/geometrynodes.svg)}
+.icon-rhino{mask-image:url(./icons/rhinoceros.svg);-webkit-mask-image:url(./icons/rhinoceros.svg)}
 .about-sub{display:flex;flex-direction:column;gap:7px;margin-top:26px}
-.about-label-small{font-size:11px;letter-spacing:0.14em;color:rgba(230,225,216,0.6)}
-.about-sub-copy{font-size:15px;line-height:1.6;color:rgba(230,225,216,0.72)}
-.about-sub-copy-dim{font-size:15px;line-height:1.65;color:rgba(230,225,216,0.58);text-wrap:pretty}
+.about-label-small{font-size:11px;letter-spacing:0.14em;color:rgba(237,223,201,0.6)}
+.about-sub-copy{font-size:15px;line-height:1.6;color:rgba(237,223,201,0.72)}
+.about-sub-copy-dim{font-size:15px;line-height:1.65;color:rgba(237,223,201,0.58);text-wrap:pretty}
 
 /* Experience — deliberately restrained. The work is the argument; this is a
    credit list, not a CV. Three rows, no prose. */
-.experience{padding:clamp(48px,7vw,96px) clamp(20px,4vw,56px);border-top:1px solid rgba(230,225,216,0.16)}
+.experience{padding:clamp(48px,7vw,96px) var(--gut);border-top:1px solid rgba(237,223,201,0.16)}
 .experience-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:clamp(14px,3vw,28px);margin-bottom:clamp(22px,3vw,34px)}
-.experience-title{font-weight:700;font-size:13px;letter-spacing:0.14em;color:rgba(230,225,216,0.65)}
+.experience-title{font-weight:700;font-size:13px;letter-spacing:0.14em;color:rgba(237,223,201,0.65)}
 /* 0.6 (5.86:1), not 0.5 — 0.5 computes to 4.34:1 and fails AA at 13px/400. */
 .creditlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .creditlist li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px clamp(18px,3vw,40px);
-  padding:13px 0;border-top:1px solid rgba(230,225,216,0.08)}
+  padding:13px 0;border-top:1px solid rgba(237,223,201,0.08)}
 .creditlist li:first-child{border-top:0}
-.cl-when{flex:0 0 auto;min-width:96px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.1em;color:#FF7A1A}
-.cl-what{flex:1 1 260px;min-width:0;font-size:16px;font-weight:700;color:rgba(230,225,216,0.92)}
-.cl-where{flex:0 1 auto;font-size:15px;color:rgba(230,225,216,0.6)}
-.creditlist-edu{margin-top:clamp(20px,3vw,30px);padding-top:clamp(16px,2.5vw,24px);border-top:1px solid rgba(230,225,216,0.14)}
-.creditlist-edu .cl-what{font-size:14.5px;font-weight:600;color:rgba(230,225,216,0.8)}
+.cl-when{flex:0 0 auto;min-width:104px;font-size:14px;font-weight:800;letter-spacing:0;color:var(--accent)}
+.cl-what{flex:1 1 260px;min-width:0;font-size:16px;font-weight:700;color:rgba(237,223,201,0.92)}
+.cl-where{flex:0 1 auto;font-size:15px;color:rgba(237,223,201,0.6)}
+.creditlist-edu{margin-top:clamp(20px,3vw,30px);padding-top:clamp(16px,2.5vw,24px);border-top:1px solid rgba(237,223,201,0.14)}
+.creditlist-edu .cl-what{font-size:14.5px;font-weight:600;color:rgba(237,223,201,0.8)}
 
 /* Copy still to be supplied — visibly marked so it can't ship unnoticed. */
-.copy-todo{margin:clamp(28px,4vw,44px) 0 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.8;
-  color:rgba(230,225,216,0.6);max-width:70ch;border-left:2px solid rgba(255,122,26,0.4);padding-left:14px}
+.copy-todo{margin:clamp(28px,4vw,44px) 0 0;font-size:12.5px;line-height:1.8;
+  color:rgba(237,223,201,0.6);max-width:70ch;border-left:2px solid rgba(237,223,201,0.3);padding-left:14px}
 
 /* Contact */
 /* Contact — the page's closing beat, and previously the most colourless
    section on it. The green ambient wash carries the GT-002 accent all the way
-   to the ask, and TOUCH is stroked in it rather than plain off-white. */
-.contact{position:relative;padding:clamp(56px,9vw,120px) clamp(20px,4vw,56px) 40px;border-top:1px solid rgba(230,225,216,0.16);overflow:hidden}
-.contact::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(70% 60% at 18% 34%, rgba(255,122,26,0.16) 0%, rgba(255,122,26,0) 68%)}
+   to the ask, and TOUCH is set in it rather than plain off-white. */
+.contact{position:relative;padding:clamp(56px,9vw,120px) var(--gut) 40px;border-top:1px solid rgba(237,223,201,0.16);overflow:hidden}
 .contact > *{position:relative}
-.contact-title{font-weight:900;font-size:clamp(44px,9vw,140px);line-height:0.92;font-variation-settings:'wdth' 122}
-.contact-title-outline{font-weight:800;color:transparent;-webkit-text-stroke:1.5px #FF7A1A}
-/* Without a fill fallback, "TOUCH" is invisible on engines lacking text-stroke. */
-@supports not ((-webkit-text-stroke: 1px red) or (text-stroke: 1px red)){
-  .contact-title-outline{color:#FF7A1A}
-}
+.contact-title{font-weight:900;font-size:clamp(44px,9vw,140px);line-height:0.92;font-variation-settings:'wdth' 125}
+.contact-title-outline{color:#eddfc9}
 .contact-links{display:flex;flex-wrap:wrap;gap:24px clamp(24px,2.6vw,56px);margin-top:48px;font-size:clamp(17px,1.4vw,21px)}
-/* Four links need 1280px for one row; below that, two and two, never three and one. */
-@media (min-width:680px) and (max-width:1279px){.contact-links{display:grid;grid-template-columns:repeat(2,max-content)}}
-.contact-link{display:flex;align-items:baseline;gap:14px;padding-bottom:6px;border-bottom:1px solid rgba(230,225,216,0.28);transition:border-color 0.5s cubic-bezier(0.22,1,0.36,1)}
-.contact-link:hover{border-color:#FF7A1A}
-.contact-icon{display:flex;align-items:center;align-self:center;color:#FF7A1A}
-.contact-icon-text{font-weight:900;font-size:16px;color:#FF7A1A}
-.footer-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-top:72px;padding-top:20px;border-top:1px solid rgba(230,225,216,0.16);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.1em;color:rgba(230,225,216,0.58)}
-.footer-text{font-family:'Archivo',sans-serif}
+.contact-link{display:flex;align-items:baseline;gap:14px;padding-bottom:6px;border-bottom:1px solid rgba(237,223,201,0.28);transition:border-color 0.5s cubic-bezier(0.22,1,0.36,1)}
+.contact-icon{display:flex;align-items:center;align-self:center;color:var(--accent)}
+.contact-icon-text{font-weight:900;font-size:16px;color:var(--accent)}
+.footer-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-top:72px;font-size:11px;letter-spacing:0.1em;color:rgba(237,223,201,0.58)}
 
 
 /* Target size. The nav links, the logo and "Watch the film" are text links whose
@@ -447,6 +450,434 @@ html{scroll-behavior:smooth}
 .link-watch-film::before{content:"";position:absolute;left:-8px;right:-8px;
   top:50%;transform:translateY(-50%);height:44px}
 
+/* Weight scale. Archivo only. Titles are 900 at full width, the heaviest the
+   family goes, plus a hairline stroke in their own colour. Everything that is
+   not a title stays light so the titles are the only heavy thing on the page:
+   400 to read, 500 for links and labels, 600 for job titles and the button. */
+.logo,.intro-name,.work-heading,.tile-gt002-title,.split-title,.split-daftpunk .split-title,.archive-title,.about-heading,
+.contact-title,.concepts-title,.experience-title{font-weight:900;-webkit-text-stroke:0.018em currentColor}
+.logo{-webkit-text-stroke-width:0}
+.concepts-title,.experience-title{font-variation-settings:'wdth' 125}
+.intro-copy,.tile-gt002-desc,.about-copy,.about-copy-secondary,.split-desc,.concepts-desc,.archive-desc,
+.about-location-line,.about-sub-copy,.about-sub-copy-dim,.about-program,.cl-where,.cl-when,.footer-row{font-weight:400}
+.nav-links,.intro-tag,.link-watch-film,.archive-cta,.contact-link,.about-label,.about-label-small{font-weight:500}
+.cl-what,.creditlist-edu .cl-what,.about-location-city,.link-case-study{font-weight:600}
+
+/* Brutalist scale. Archivo 900 at full width, set
+   tight and stacked solid. Rules stay hairlines: the type is the structure. GT-002's copy
+   sits under its frame, because type this size cannot go on top of the render. */
+/* The ladder. Work outranks everything, GT-002 outranks the work, and a label is
+   always smaller than what it labels.
+     t1    GT-002, alone                  t1b   the name, GET IN TOUCH
+     t2    ASTON, ORIGINS                 t3    About statement, the archive
+     t3b   concept names, Daft Punk       t4    section labels
+     lead / body / small                  everything that is read */
+:root{--gut:clamp(20px,4vw,120px);--off:clamp(20px,2vw,56px);--nav:calc(40px + max(21px,1.25vw));
+  --t1:clamp(54px,10.4vw,300px);--t1b:clamp(46px,7.4vw,220px);--t2:clamp(34px,4.6vw,132px);--t3:clamp(27px,2.8vw,80px);--t3b:clamp(21px,2.3vw,66px);--t4:clamp(20px,1.8vw,52px);
+  --lead:clamp(20px,1.7vw,48px);--body:clamp(16px,1.2vw,32px);--small:clamp(15px,1.02vw,26px);--space:clamp(44px,5.4vw,150px);
+  --ink:#eddfc9;--rule:1px solid rgba(237,223,201,0.16)}
+.intro-name,.work-heading,.tile-gt002-title,.split-title,.archive-title,.about-heading,.contact-title,
+.concepts-title,.experience-title{letter-spacing:-0.035em;line-height:0.8;text-transform:uppercase}
+.logo{font-size:clamp(16px,1vw,24px);letter-spacing:-0.01em}
+.nav-links{font-size:clamp(14px,0.9vw,22px);letter-spacing:0}
+
+.intro{padding:var(--space) var(--gut);border-bottom:var(--rule)}
+.intro-name{font-size:var(--t1b);margin-left:-0.045em}
+.intro-tag{font-size:clamp(17px,1.9vw,54px);text-wrap:nowrap;letter-spacing:-0.005em;line-height:1;margin-top:clamp(22px,2.6vw,44px);color:var(--ink)}
+.intro-copy{font-size:var(--lead);line-height:1.3;letter-spacing:-0.01em;max-width:34ch;margin-top:clamp(14px,1.4vw,24px)}
+
+.work{padding-top:var(--space)}
+.work-heading{font-size:var(--t3);padding-bottom:clamp(20px,2.4vw,40px)}
+.archive-title{font-size:var(--t3);color:var(--ink)}
+.experience-title{font-size:var(--t4);color:var(--ink)}
+
+.tile-gt002{height:auto;border-top:var(--rule)}
+.tile-gt002 .fill,.tile-gt002-shade{position:relative;inset:auto;aspect-ratio:16/9}
+.tile-gt002-shade{display:none}
+.tile-gt002-copy{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(20px,2.4vw,40px) 40px;
+  padding:clamp(28px,3.4vw,64px) var(--gut) var(--space)}
+.tile-gt002-title{grid-column:1/-1;font-size:var(--t1);white-space:nowrap;margin-left:-0.045em}
+.tile-gt002-desc{font-size:var(--lead);line-height:1.3;letter-spacing:-0.01em;color:var(--ink);max-width:34ch}
+.tile-gt002-links{gap:0;margin:0;align-items:stretch}
+.link-case-study,.link-watch-film{position:relative;z-index:2;font-size:var(--body);letter-spacing:-0.01em;text-transform:uppercase;
+  padding:18px 24px;border:3px solid transparent;background:var(--brand);color:var(--ink);transition:none}
+.link-case-study,.link-watch-film{display:inline-flex;align-items:center;gap:0.3em;line-height:1}
+.link-watch-film{background:none;border-color:transparent;color:var(--ink)}
+.link-watch-film:hover{color:var(--accent)}
+
+.split,.split-daftpunk{border-top:var(--rule)}
+/* Tight leading is for display sizes; smaller titles need air between lines. */
+.split-title,.about-heading{line-height:0.88}
+.work-heading,.concepts-title,.archive-title,.experience-title,.split-daftpunk .split-title{line-height:0.94}
+.split-title{font-size:var(--t2)}
+.split-daftpunk .split-title{font-size:var(--t3b)}
+.split-copy{gap:clamp(14px,1.4vw,24px)}
+.split-desc,.split-desc-wide,.split-daftpunk .split-desc{font-size:var(--body);line-height:1.45;color:rgba(237,223,201,0.8)}
+.concepts{border-top:var(--rule);padding-top:var(--space)}
+.concepts-heading{flex-direction:column;gap:clamp(14px,1.4vw,24px);padding-bottom:clamp(20px,2.4vw,40px)}
+.concepts-title{font-size:var(--t4);color:var(--ink)}
+.concepts-desc,.archive-desc{font-size:var(--body);line-height:1.45;color:rgba(237,223,201,0.8)}
+.concepts-grid{gap:2px}
+.concept-label{left:clamp(16px,2vw,28px);bottom:clamp(14px,1.7vw,24px);font-size:var(--t3b);font-weight:900;font-variation-settings:'wdth' 125;letter-spacing:-0.035em;line-height:0.85;color:var(--ink)}
+
+.archive{border-top:var(--rule);padding:0}
+.archive-band{border:0;padding:var(--space) var(--gut);align-items:end;transition:none}
+.archive-cta{font-size:var(--body);letter-spacing:-0.01em;transition:none}
+
+.about,.experience,.contact{border-top:var(--rule)}
+.about{padding:var(--space) var(--gut);justify-content:space-between;gap:clamp(32px,4vw,64px)}
+.count{display:inline-block;white-space:nowrap}
+.about-heading{flex:0 0 100%;font-size:var(--t3);margin-left:-0.045em;text-wrap:wrap}
+.about-main{max-width:none;flex:1 1 56%}
+.about-copy{font-size:var(--lead);line-height:1.4;letter-spacing:-0.01em;max-width:40ch;margin-top:0}
+.about-copy-secondary{margin-top:0.9em;color:rgba(237,223,201,0.74)}
+.about-side{flex:0 1 340px;margin-top:0;font-size:var(--small)}
+.about-location-city{font-size:var(--lead);letter-spacing:-0.02em}
+.about-location-line,.about-sub-copy,.about-sub-copy-dim{font-size:var(--small);color:rgba(237,223,201,0.86)}
+.about-programs{border-top:var(--rule)}
+.about-label,.about-label-small{font-size:var(--small);letter-spacing:-0.005em;color:var(--ink)}
+
+.experience{padding:var(--space) var(--gut)}
+.creditlist li,.creditlist li:first-child{border-top:var(--rule);padding:16px 0}
+.creditlist-edu{margin:0;padding:0;border:0}
+.cl-when{font-size:var(--small);min-width:8em}
+.cl-what,.creditlist-edu .cl-what{font-size:var(--lead);line-height:1;letter-spacing:-0.03em;color:var(--ink)}
+.cl-where{font-size:var(--small);color:rgba(237,223,201,0.86)}
+
+.contact{padding-top:var(--space)}
+.contact-title{font-size:var(--t1b);margin-left:-0.045em}
+.contact-links{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--gut);margin-top:clamp(36px,4vw,64px);font-size:var(--lead);border-bottom:var(--rule)}
+.contact-link{border:0;border-top:var(--rule);padding:18px 0;letter-spacing:-0.025em;transition:none}
+.contact-arrow{margin-left:auto}
+.footer-row{border:0;margin-top:32px;padding-top:0;font-size:14px;letter-spacing:0}
+
+/* .is-hot, not :hover. script.js sets it when the mouse is moved onto a section
+   and drops it on scroll, so rows passing under a resting pointer stay calm. */
+/* Painted surfaces. Each is the deep color with one soft light across it, so it
+   turns from near black to green the way a body panel does. The GT-002 panel
+   starts at the black of the studio floor, so the photo and the panel are one
+   surface. */
+@media (max-width:768px){.tile-gt002-copy{background:linear-gradient(#020203,rgba(2,2,3,0) 62%),radial-gradient(95% 120% at 68% 112% in oklab,#004024,#001c0c 78%)}}
+/* Six columns. Photographs are full, 2/3, 1/2 or 1/3 wide and nothing else, so ASTON
+   and Daft Punk share the concept strips' edges. Copy sits 28px off its photograph. */
+@media (min-width:769px){
+  .split{--glow-w:66.667%}
+  .split-left{--glow-w:50%}
+  .split-daftpunk{--glow-w:33.333%}
+  .split-right .split-media{height:max(min(66vh,604px),min(41.5vw,82vh))}
+  .split-left .split-media{height:max(min(59vh,528px),min(37vw,74vh))}
+  .concept-tile{height:max(clamp(160px,22vw,240px),17vw)}
+  .split-media{flex-basis:66.667%}
+  .split-left .split-media{flex-basis:50%}
+  .split-daftpunk .split-media{flex-basis:33.333%;max-width:none}
+  .split-copy-center{padding-left:var(--off)}
+  /* GT-002 and its name on one screen. --panel is the strip of studio floor the type
+     stands on. The frame is hung so the car's tires (80% down it) meet the top of
+     that strip, and the tile is never shorter than the car. */
+  .tile-gt002{--panel:calc(max(176px,10.6vw) + 20px + var(--foot));--foot:clamp(24px,2vw,64px);overflow:hidden;background:#020203;
+    height:max(calc(28vw + var(--panel)),min(calc(100svh - var(--nav) - var(--head)),calc(45vw + var(--panel))))}
+  .tile-gt002 .fill{position:absolute;inset:auto 0 calc(var(--panel) - 11.25vw) 0}
+  .tile-gt002::after{content:"";position:absolute;inset:auto 0 0 0;height:calc(var(--panel) + 2vw);pointer-events:none;
+    background:radial-gradient(95% 120% at 68% 112% in oklab,#004024,#001c0c 78%);
+    -webkit-mask:linear-gradient(transparent,#000 72%);mask:linear-gradient(transparent,#000 72%)}
+  .tile-gt002-copy{position:absolute;z-index:2;inset:auto 0 0 0;pointer-events:none;background:none;
+    grid-template-columns:max-content minmax(0,1fr);gap:clamp(14px,1.1vw,30px) var(--gut);padding:0 var(--gut) var(--foot)}
+  .tile-gt002-title{grid-column:1;grid-row:1/3;align-self:end}
+  .tile-gt002-desc{grid-column:2;max-width:43ch;justify-self:end;width:100%}
+  .tile-gt002-links{grid-column:2;justify-self:end;width:100%;font-size:var(--lead);max-width:43ch;flex-wrap:nowrap}
+  .tile-gt002-links a{pointer-events:auto;white-space:nowrap}
+}
+/* Narrow tablets: the two links stack, so the strip is taller. */
+@media (min-width:769px) and (max-width:960px){
+  .tile-gt002{--panel:calc(250px + var(--foot))}
+  .tile-gt002-links{flex-direction:column;align-items:flex-start}
+  .tile-gt002-links .link-watch-film{padding:12px 0 0}
+}
+/* Halation: on film and tape, light from a bright area spills past its edge and comes
+   back warm and red. White text only. Color titles, the nav and anything that turns
+   dark on cream stay clean. Sized in em on the titles so it scales with the letters. */
+:root{--halo:0 0 0.02em rgba(255,206,176,0.3),0 0 0.07em rgba(255,96,44,0.26),0 0 0.17em rgba(255,62,22,0.12);
+  --halo-small:0 0 5px rgba(255,84,36,0.15)}
+.page{text-shadow:var(--halo-small)}
+:is(.intro-name,.work-heading,.tile-gt002-title,.concepts-title,.archive-title,.about-heading,.experience-title,.contact-title,.concept-label){text-shadow:var(--halo)}
+.nav,.split-title,.tile-arrow,.contact-icon-text,.contact-arrow,.about-copy:not(.about-copy-secondary){text-shadow:none}
+/* Titles are full cream; supporting copy steps back in brightness, not in hue. */
+:is(.intro-copy,.split-desc,.split-desc-wide,.concepts-desc,.archive-desc,.about-sub-copy,.about-sub-copy-dim,.about-location-line,.cl-where,.cl-when,.footer-row),.split-daftpunk .split-desc{color:var(--soft)}
+.tile-gt002-desc{color:rgba(237,223,201,0.76)}
+/* One thing per screen: the concepts and Daft Punk each get their own room. */
+.concepts{padding-top:calc(var(--space)*1.5);padding-bottom:calc(var(--space)*1.5)}
+/* About and Experience are one spread: titles in the left third, everything read in
+   the other two, on the same line as Daft Punk's edge. One light under both. */
+.experience{border-top:0;background-image:radial-gradient(95% 75% at 72% 112% in oklab,var(--leather),var(--ground) 85%)}
+@media (min-width:769px){
+  .about,.experience{display:grid;grid-template-columns:calc((100% + 2*var(--gut))/3 - var(--gut)) minmax(0,1fr);gap:0 var(--off);align-items:start}
+  .about-heading{grid-row:1/3;line-height:0.92}
+  .about-main,.about-side,.creditlist{grid-column:2}
+  .about-copy{max-width:44ch}
+  .about-side{gap:0;margin-top:clamp(28px,3.4vw,90px)}
+  .about-location{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:6px var(--off);padding:clamp(16px,1.3vw,34px) 0;border-top:var(--rule)}
+  .about-programs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px var(--off);padding-top:clamp(18px,1.6vw,40px)}
+  .about-sub{margin:0}
+  .about-programs-list{margin-top:6px}
+  .experience{padding-top:0}
+  .experience-head{grid-row:1/3;margin:0;padding-top:16px}
+}
+@media (min-width:769px) and (max-width:1100px){.about-programs{grid-template-columns:1fr 1fr}}
+.archive-cta{color:var(--ink)}
+.contact :is(.contact-icon,.contact-icon-text,.contact-arrow){color:var(--mark)}
+.contact{--rule:1px solid rgba(237,223,201,0.2)}
+.footer-row{color:rgba(237,223,201,0.78)}
+.tile-gt002 .link-watch-film:hover{color:var(--ink);text-decoration:underline;text-underline-offset:0.3em;text-decoration-thickness:2px}
+/* One gesture: edges slide sideways. The nav underline already moved this way; every hover now does the same thing at the same speed.
+   Photographs rest with their open edge held in by --edge and slide out to it,
+   the concept strips push the edge they share, and the archive, the contact rows and the one button fill
+   from the left. */
+@property --ripple{syntax:'<length>';inherits:false;initial-value:0px}
+:root{--lag:0.05s;--edge:clamp(60px,9vw,260px);--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
+/* The archive runs edge to edge between the name and the work. It is the one painted
+   thing at rest up here, and it answers a touch by filling cream. */
+.work{padding-top:0}
+.archive{display:block;border-top:0}
+.work-heading{padding-top:calc(var(--space)*0.75);padding-left:var(--gut);padding-right:var(--gut)}
+.archive-band{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--off);padding:clamp(24px,2.8vw,76px) var(--gut);
+  background:linear-gradient(var(--ink),var(--ink)) 0 0/0 100% no-repeat,var(--paint)}
+.archive-band:hover,.contact-link:hover{color:var(--ink)}
+.archive-band:is(.is-hot,:focus-visible){background-size:100% 100%,auto}
+.archive-title{font-size:var(--t3);transition:color 0.12s linear 0.05s}
+.archive-desc{margin-top:10px;transition:color 0.12s linear 0.05s}
+.archive-cta{font-size:var(--t3);transition:color 0.1s linear}
+.archive-band:is(.is-hot,:focus-visible) .archive-cta{transition-delay:0.24s}
+.archive-band:is(.is-hot,:focus-visible) :is(.archive-title,.archive-desc,.archive-cta){color:var(--brand);text-shadow:none}
+.archive-desc{color:rgba(237,223,201,0.82)}
+/* Moss at rest, in small: what is current, where you are, what opens. */
+.moss{color:var(--brand-lit);text-shadow:none}
+.cl-now .cl-when,.intro-tag i{color:var(--mark)}
+:is(.split,.concept-tile).is-hot .tile-arrow{background:var(--brand);border-color:var(--mark);color:var(--ink)}
+.link-case-study{color:var(--ink);border:1px solid #026339;background:linear-gradient(var(--ink),var(--ink)) 0 0/0 100% no-repeat border-box #026339;transition:background-size var(--ease),color 0.12s linear 0.05s}
+.link-case-study:is(:hover,:focus-visible){background-size:100% 100%;color:#00341c;border-color:var(--ink);text-shadow:none}
+.split-daftpunk .tile-img{object-position:52.3% 50%}
+/* Photographs wipe open from their outer side on first view, with the same move
+   the hover uses. inset(0) is stated so there is a value to animate to. */
+.split .fill,.split .split-media-shade{clip-path:inset(0);transition:clip-path var(--ease)}
+@media (prefers-reduced-motion:no-preference){
+  .js:not(.reveals-failed) .split-media[data-reveal]{opacity:1}
+  .js:not(.reveals-failed) .split-media[data-reveal]:not(.is-in) :is(.fill,.split-media-shade){clip-path:inset(0 100% 0 0)}
+  .js:not(.reveals-failed) .split-right .split-media[data-reveal]:not(.is-in) :is(.fill,.split-media-shade){clip-path:inset(0 0 0 100%)}
+  .js:not(.reveals-failed) .split-media[data-reveal]:not(.is-in) .tile-arrow{opacity:0}
+}
+@media (hover:hover) and (min-width:769px){
+  /* The photograph glides half the edge's travel, so its subject is centred in
+     whatever is showing, at rest and open alike. */
+  .split .tile-img{transition:translate var(--ease)}
+  .split-right .tile-img{translate:calc(var(--edge) * 0.5) 0}
+  :is(.split-left,.split-daftpunk) .tile-img{translate:calc(var(--edge) * -0.5) 0}
+  .split:is(.is-hot,:has(:focus-visible)) .tile-img{translate:0 0}
+  /* A wide figure in a small panel: less travel, so both shoulders stay in. */
+  .split-daftpunk{--edge:clamp(60px,9vw,220px)}
+  .split-right :is(.fill,.split-media-shade){clip-path:inset(0 0 0 var(--edge))}
+  :is(.split-left,.split-daftpunk) :is(.fill,.split-media-shade){clip-path:inset(0 var(--edge) 0 0)}
+  .split:is(.is-hot,:has(:focus-visible)) :is(.fill,.split-media-shade){clip-path:inset(0)}
+  /* The copy and the glow travel with the edge, so the whole row moves as one.
+     translate, not transform: the reveal owns transform on the copy. */
+  .split-copy{position:relative;z-index:1}
+  .js .split-copy[data-reveal]{transition:filter var(--ease),translate var(--ease) var(--lag),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .split::before{transition:translate var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .split-right .split-copy,.split-right::before{translate:var(--edge) 0}
+  :is(.split-left,.split-daftpunk) .split-copy,:is(.split-left,.split-daftpunk)::before{translate:calc(-1 * var(--edge)) 0}
+  .split:is(.is-hot,:has(:focus-visible)) .split-copy,.split:is(.is-hot,:has(:focus-visible))::before{translate:0 0}
+  /* Whoever is in the way goes first. Sliding in, the copy clears out and the
+     photograph follows; sliding off, the photograph leaves and the copy follows
+     (the --lag on .split-copy above is the sliding-off one). Same curve both
+     ways, so the leader stays ahead and the two never cross. */
+  .js .split:is(.is-hot,:has(:focus-visible)) .split-copy[data-reveal]{transition-delay:0s}
+  .split:is(.is-hot,:has(:focus-visible)) :is(.fill,.split-media-shade,.tile-img){transition-delay:var(--lag)}
+  .split:is(.is-hot,:has(:focus-visible))::before{transition-delay:var(--lag),0s}
+  /* Colour spillover. On hover the photograph's light, lifted and saturated,
+     bounces out of its edge onto the black. Kept low enough that the coloured
+     titles still read in it. The clip-path keeps it inside the row vertically, so
+     it can never fog the photograph above or below. */
+  .split::before{transition:translate var(--ease),opacity var(--ease)}
+  .split-media::before{content:"";position:absolute;inset:-15% -9%;pointer-events:none;background:var(--bloom) center/cover;
+    filter:blur(64px) saturate(2.5) brightness(1.55);clip-path:inset(11.54% -60%);opacity:0;transition:opacity var(--ease)}
+  .split:is(.is-hot,:has(:focus-visible)) .split-media::before{opacity:0.42}
+  .split-right .split-media::before{filter:blur(64px) sepia(0.4) saturate(2.3) brightness(1.85) hue-rotate(6deg)}
+  .split-daftpunk .split-media::before{filter:blur(64px) sepia(1) saturate(1.9) brightness(0.72) hue-rotate(-6deg)}
+
+  /* Spotlight. Hovering a project or a link turns the rest of the page down, type
+     included, so the lit row's glow has the room to itself. Each piece is dimmed
+     where it stands. Dimming whole .split rows would give each its own stacking
+     context and throw its glow over the photographs next to it, so those are
+     dimmed by part: photograph, copy, halo. */
+  .page{--dim:brightness(0.62)}
+  .hero-film,.intro,.archive,.about,.experience,.footer-row{transition:filter var(--ease)}
+  .nav > :is(.logo,.nav-links){transition:opacity var(--ease)}
+  .split .split-media{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal]{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+  .page:has(.is-hot){
+    & :is(.hero-film,.intro,.work-heading,.tile-gt002,.archive,.about,.experience,.concept-tile,.contact-title,.contact-link,.footer-row):not(.is-hot,:has(.is-hot)){filter:var(--dim)}
+    & .concepts:not(.is-hot,:has(.is-hot)) .concepts-heading{filter:var(--dim)}
+    & .split:not(.is-hot,:has(.is-hot)) :is(.split-media,.split-copy){filter:var(--dim)}
+    & .split:not(.is-hot,:has(.is-hot))::before{opacity:0.5}
+    & .nav > :is(.logo,.nav-links):not(:hover){opacity:0.75}
+  }
+  .split-daftpunk.is-hot .split-media{filter:none}
+
+  /* The lit title breathes. */
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes breathe{to{filter:brightness(1.16)}}
+    .split.is-hot .split-title,.tile-gt002.is-hot .tile-gt002-title,.concept-tile.is-hot .concept-label{animation:breathe 2s ease-in-out 0.5s infinite alternate}
+  }
+
+  /* Each contact row fills like the archive band. The fill is exactly as
+     wide as the row's own rule, and the content steps in 16px to sit inside it. */
+  .contact-link{position:relative;isolation:isolate}
+  .contact-link::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--paint);transform:scaleX(0);transform-origin:left;transition:transform var(--ease)}
+  .contact-link:is(.is-hot,:focus-visible)::before{transform:none}
+  .contact-link,.contact-link :is(.contact-icon,.contact-icon-text,.contact-arrow){transition:color 0.12s linear 0.05s,filter var(--ease),padding var(--ease)}
+  .contact-link:is(.is-hot,:focus-visible){padding-left:16px;padding-right:16px}
+  .contact .contact-link:is(.is-hot,:focus-visible),.contact .contact-link:is(.is-hot,:focus-visible) :is(.contact-icon,.contact-icon-text,.contact-arrow){color:var(--ink)}
+  /* Where the open edge is on the arrow's side, the arrow rides it. */
+  :is(.split-left,.split-daftpunk) .tile-arrow{translate:calc(-1 * var(--edge)) 0;
+    transition:translate var(--ease),opacity var(--ease),color var(--ease),border-color var(--ease),background-color var(--ease)}
+  :is(.split-left,.split-daftpunk):is(.is-hot,:has(:focus-visible)) .tile-arrow{translate:0 0;transition-delay:var(--lag),0s,0s,0s,0s}
+  /* GT-002 is the one full-bleed frame: it has no edge to slide, so it holds
+     still and only takes part in the spotlight. */
+  .tile-gt002{transition:filter var(--ease)}
+  .concepts-grid{flex-wrap:nowrap}
+  .concept-tile{flex:1 1 0;min-width:0}
+  .concepts-grid .concept-tile:is(.is-hot,:has(:focus-visible)){flex-grow:1.69}
+}
+/* script.js reveals these with opacity and transform; keep both alongside. */
+.js .concept-tile[data-reveal]{transition:flex-grow var(--ease),filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+.js .archive-band[data-reveal]{transition:background-size var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+@media (prefers-reduced-motion:reduce){
+  .hero-film,.intro,.archive,.about,.experience,.footer-row,.nav > *,.split .split-media,.js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal],
+  .split-media::before,.contact-link,.contact-link::before,.contact-link *,.split::before,.js .split-copy[data-reveal],.archive-band,.contact-link,.link-case-study,.split .fill,.split .split-media-shade,.split .tile-img,.tile-gt002,.tile-arrow,
+  .js .concept-tile[data-reveal],.js .archive-band[data-reveal]{transition:none!important}
+}
+
+/* TOUCH reacts to being touched: script.js presses it in and sends a ripple of
+   light through the letters from the point of contact. */
+.contact-title-outline{width:fit-content;transform-origin:50% 60%;color:var(--brand-lit);text-shadow:none}
+/* The ring is a copy of the word laid over it, so the halation underneath never drops out. */
+.contact-title-outline.is-touched::after{content:"TOUCH";position:absolute;inset:0;--ripple:inherit;text-shadow:none;
+  -webkit-text-fill-color:transparent;-webkit-text-stroke-color:transparent;
+  background:radial-gradient(circle at var(--tx,50%) var(--ty,50%),rgba(237,223,201,0) calc(var(--ripple) - 150px),#eddfc9 calc(var(--ripple) - 45px),rgba(237,223,201,0) var(--ripple));-webkit-background-clip:text;background-clip:text}
+
+/* Scroll-linked motion, pure CSS. The boxes use overflow:clip because hidden
+   makes a scroll container, and view() would then track that instead of the page.
+   Browsers without support, and reduced motion, get the finished state. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .hero-film{overflow:clip}
+    @keyframes hero-push{from{transform:scale(1)}to{transform:scale(1.14);opacity:0.25}}
+    @keyframes text-light{from{background-position:0 100%}to{background-position:0 0}}
+    .hero-film .fill{animation:hero-push linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+    .about-copy:not(.about-copy-secondary){color:transparent;background:linear-gradient(to bottom,rgba(237,223,201,0.94) 45%,rgba(237,223,201,0.64) 55%) 0 100%/100% 220% no-repeat;
+      -webkit-background-clip:text;background-clip:text;
+      animation:text-light linear both;animation-timeline:view();animation-range:entry 100% cover 32%}
+  }
+}
+
+/* --- Critique pass, 3 Dec 2026 ---------------------------------------------- */
+/* One drawn arrow, in the type's own weight, everywhere a link leaves the site. */
+.ar{display:inline-block;flex:none;width:0.78em;height:0.78em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6'%3E%3Cpath d='M5 19 19 5M7.5 5H19v11.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6'%3E%3Cpath d='M5 19 19 5M7.5 5H19v11.5'/%3E%3C/svg%3E") center/contain no-repeat;vertical-align:-0.04em}
+.ar-go{rotate:45deg}
+.title-line{display:block}
+/* What the first two screens say: who, and how to get in touch. */
+.intro-row{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--gut);margin-top:clamp(14px,1.4vw,36px)}
+.intro-row .intro-copy{margin:0;max-width:32ch;color:rgba(237,223,201,0.86)}
+.intro-name,.contact-title-outline{margin-left:-0.015em}
+.hero-link{position:absolute;left:var(--gut);bottom:clamp(18px,2.4vw,56px);z-index:2;display:inline-flex;align-items:center;gap:0.5em;font-size:var(--body);font-weight:500;letter-spacing:-0.01em}
+.hero-film:has(.hero-link)::after{content:none}
+.hero-link::before{content:"";position:absolute;left:calc(-1*var(--gut));bottom:calc(-1*clamp(18px,2.4vw,56px));width:100vw;height:var(--hero)}
+.hero-link:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:0.3em}
+/* Rows say where they go. The scrim is the ground color, so it only quiets a
+   neighbor's glow where words have to be read. */
+.split-cta{display:inline-flex;align-items:center;gap:0.4em;font-size:var(--body);font-weight:500;color:var(--ink);letter-spacing:-0.01em}
+.split-copy{isolation:isolate}
+:is(.split-desc,.split-desc-wide),.split-daftpunk .split-desc{color:rgba(237,223,201,0.88)}
+.split-copy :is(.split-desc,.split-cta){position:relative}
+.split-desc::before{content:"";position:absolute;z-index:-1;inset:-0.6em -0.4em -3em;background:var(--ground);opacity:0.8;filter:blur(1.5em);border-radius:2em;pointer-events:none}
+.split-daftpunk .split-title{position:relative;width:fit-content}
+.split-daftpunk .split-title::before{content:"";position:absolute;z-index:-1;inset:-0.5em -0.6em;background:var(--ground);opacity:0.72;filter:blur(16px);pointer-events:none}
+/* Names over photographs stand on a short shadow, not on the car. */
+.concept-tile::after{content:"";position:absolute;inset:auto 0 0 0;height:52%;pointer-events:none;background:linear-gradient(transparent,rgba(10,6,3,0.78))}
+.concept-label{z-index:1}
+.concepts-desc{text-wrap:balance}
+/* Symbols are sized by the words beside them. */
+.icon{width:1em;height:1em}
+.about-program{font-size:var(--small)}
+.footer-row{font-size:var(--small)}
+.skip-link{font-size:var(--small)}
+.logo::before{height:30px}
+@media (min-width:769px){
+  .experience{row-gap:clamp(28px,3.4vw,90px)}
+  .experience-head{grid-row:auto;grid-column:1}
+  .creditlist li{display:grid;grid-template-columns:8.6em minmax(0,1fr) minmax(0,auto);gap:0 var(--off)}
+  .cl-where{text-align:right}
+}
+.creditlist li.cl-note{display:block;font-size:var(--small);color:var(--soft);line-height:1.5}
+/* Contact: email leads, the three profiles follow, one closing line says why. */
+.contact-line{margin:clamp(18px,1.8vw,48px) 0 0;font-size:var(--lead);line-height:1.3;letter-spacing:-0.01em;max-width:60ch;text-wrap:balance;color:rgba(237,223,201,0.86)}
+.contact-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--off);margin-top:clamp(24px,2.6vw,72px);font-size:var(--body)}
+.contact-mail{grid-column:1/-1;display:flex;align-items:stretch;gap:var(--off);font-size:var(--t3)}
+.contact-mail .contact-link{flex:1 1 auto;min-width:0;font-weight:600;letter-spacing:-0.035em;padding:clamp(14px,1.3vw,36px) 0;line-height:1.1}
+.contact-mail .contact-link:is(.is-hot,:focus-visible){padding-left:16px}
+.copy-mail{flex:none;align-self:center;min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Archivo,sans-serif;letter-spacing:-0.01em;color:var(--ink);background:none;border:1px solid rgba(237,223,201,0.45);cursor:pointer}
+.copy-mail[hidden]{display:none}
+.copy-mail:hover{background:var(--brand);border-color:var(--mark)}
+.contact-link{align-items:center}
+.contact-icon{width:1.25em;font-size:1em}
+.contact-icon svg{width:1em;height:1em;display:block}
+.contact-arrow{display:inline-flex;font-size:0.8em}
+@media (min-width:769px) and (max-width:1100px){.contact-links{grid-template-columns:1fr}}
+/* Spotlight: reading text dims less than pictures and titles do. */
+.page:has(.is-hot) :is(.about,.experience,.intro):not(.is-hot){filter:brightness(0.78)}
+/* Below 1100px the bar is narrow and passing titles ghosted behind the links. */
+@media (max-width:1100px){.nav-glass__tint{background:rgba(20,10,5,0.93)}}
+
+/* --- Second critique pass, 3 Dec 2026 ---------------------------------------- */
+/* The first screen holds the hero and the name. The hero gives up height for the
+   name, but never goes under 36vw: that is the frame from the top of the GT-002
+   lettering to the red line under the car. */
+:root{--hero:min(92vh,56.25vw)}
+#main{scroll-margin-top:var(--nav)}
+#main:focus{outline:none}
+/* Anything tabbed to backwards stops below the bar, not under it. */
+a,button{scroll-margin-top:calc(var(--nav) + 12px)}
+@media (min-width:769px){
+  :root{--hero:min(56.25vw,max(36vw,calc(100svh - var(--nav) - var(--space)*0.75 - var(--t1b)*0.8 - 5vw)));
+    --head:calc(var(--off)*0.8 + var(--t3)*0.94 + var(--off)*0.8)}
+  .hero-film{height:var(--hero)}
+  .hero-film .tile-img{object-position:50% 53%}
+  .intro{padding-top:calc(var(--space)*0.45)}
+  /* WORK lands with the heading, the whole GT-002 tile and its buttons on screen. */
+  .work-heading{padding-bottom:calc(var(--off)*0.8)}
+  #work{scroll-margin-top:calc(var(--nav) - var(--space)*0.75 + var(--off)*0.8)}
+  .tile-gt002-desc{font-size:clamp(16px,1.2vw,36px);line-height:1.35}
+  /* One left edge for the copy, and the button stands on the same line as the letters. */
+  .tile-gt002-copy{grid-template-columns:max-content minmax(0,1fr)}
+  .tile-gt002-desc,.tile-gt002-links{justify-self:start;width:auto;max-width:40ch}
+  .tile-gt002-links{max-width:none;margin-bottom:calc(var(--t1)*0.056)}
+}
+.tile-gt002-desc{text-wrap:pretty}
+.cl-did{flex-basis:100%;grid-column:2/-1;margin-top:0.6em;max-width:62ch;font-size:var(--small);line-height:1.45;color:var(--soft);text-wrap:balance}
+.tile-gt002-desc .title-line{text-wrap:balance}
+.copy-mail{display:inline-flex;align-items:center;justify-content:center;min-height:2.7em}
+.copy-mail svg{width:1.5em;height:1.5em;margin:-0.3em 0}
+.about-note{display:block;margin-top:0.9em;font-size:max(14px,calc(var(--small)*0.88));line-height:1.45;color:var(--soft);text-wrap:balance}
+.tile-gt002-title{margin-left:-0.03em}
+/* On a full desktop the copy starts on the two-thirds line, like LS-1001 below it. */
+@media (min-width:1280px){
+  .tile-gt002-copy{grid-template-columns:calc((100% + 2*var(--gut))*2/3 - 2*var(--gut)) minmax(0,1fr)}
+  .tile-gt002-links .link-case-study{padding-inline:1.1em}
+  .tile-gt002-links .link-watch-film{padding-inline:1.1em 0}
+}
+.copy-mail{background:linear-gradient(var(--brand),var(--brand)) 0 0/0 100% no-repeat;transition:background-size var(--ease),border-color var(--ease)}
+.copy-mail:is(:hover,:focus-visible){background:linear-gradient(var(--brand),var(--brand)) 0 0/100% 100% no-repeat}
+@media (prefers-reduced-motion:reduce){.copy-mail{transition:none}}
+
 /* --- Mobile ---------------------------------------------------------------
    GT-002 is the flagship and earns a full-bleed frame; everything else keeps
    its inset strip proportions. An earlier pass gave every tile an aspect-ratio
@@ -458,6 +889,7 @@ html{scroll-behavior:smooth}
 @media (max-width:768px){
   /* The render's own ratio: anything taller clips the G and the 2. */
   .hero-film{height:auto;aspect-ratio:16/9}
+  .archive-band-copy{flex:1 1 0}
   .intro-tag span{display:block}
   .intro-tag i{display:none}
 
@@ -467,7 +899,8 @@ html{scroll-behavior:smooth}
      phone. Type steps down to fit a ~180px column. */
   /* flex-start, not stretch: a stretched item ignores aspect-ratio, so the media
      was being pulled to whatever height the copy column needed. */
-  .split{flex-wrap:nowrap;align-items:flex-start}
+  .split{flex-wrap:nowrap;align-items:flex-start;--glow-w:52%}
+  .split::before{height:auto;aspect-ratio:3/4;filter:blur(38px) saturate(1.7)}
   .split-media,
   .split-left .split-media,
   .split-daftpunk .split-media{flex:0 0 52%;min-width:0;height:auto;aspect-ratio:3/4}
@@ -476,30 +909,51 @@ html{scroll-behavior:smooth}
   .split-copy-right{padding:18px 16px 18px 14px}
   .split-copy-left,
   .split-copy-center{padding:18px 14px 18px 16px}
-  .split-eyebrow{font-size:10.5px;letter-spacing:0.14em;margin-bottom:4px}
-  /* 'wdth' 118 widens the face enough that ORIGINS COLLECTION overran a 180px
-     column; drop to normal width and a smaller size here. */
-  .split-title{font-size:19px;line-height:1.02;font-variation-settings:'wdth' 100}
-  .split-daftpunk .split-title{font-size:17px}
   .split-desc,
   .split-desc-wide,
-  .split-daftpunk .split-desc{font-size:13.5px;line-height:1.5;max-width:none}
+  .split-daftpunk .split-desc{font-size:15px;line-height:1.42;max-width:none}
+  .split-cta{font-size:15px}
+  .split-copy-right{align-items:flex-start;text-align:left}
+  .intro-row{grid-template-columns:1fr;gap:10px}
+  .nav{padding-top:13px;padding-bottom:13px}
+  :root{--nav:72px}
 
   /* The GT-002 tile goes full-bleed at the render's own ratio. At ~211px tall a
      48px title cannot sit on top of it, so the copy moves below the image. */
   .tile-gt002{height:auto;overflow:visible}
   .tile-gt002 .fill{position:relative;inset:auto;aspect-ratio:16/9;overflow:hidden}
-  .tile-gt002-copy{position:static;padding:22px clamp(20px,4vw,56px) 30px;pointer-events:auto}
+  .tile-gt002-copy{padding:22px var(--gut) 30px;pointer-events:auto}
+  :root{--t1:13.6vw;--t1b:11.2vw;--t3:6.8vw;--t3b:5.8vw;--t4:4.8vw}
+  .intro-tag{font-size:4.6vw;line-height:1.15}
+  .about-heading{font-size:7vw}
+  .tile-gt002-links{gap:0}
+  .link-watch-film{padding-left:0}
+  .tile-gt002-copy{display:flex;flex-direction:column;align-items:flex-start}
+  .split-title{font-size:6vw;line-height:0.98}
+  .split-left .split-title{font-size:4.6vw}
+  .split-daftpunk .split-title{font-size:4.2vw}
+  .cl-when{flex-basis:100%}
+  .cl-what{flex-basis:100%}
+  .contact-links{grid-template-columns:1fr;font-size:clamp(16px,4.8vw,22px)}
+  .contact-mail{flex-wrap:wrap;gap:0 16px;font-size:clamp(17px,5.6vw,30px);padding-bottom:16px}
+  .contact-mail .contact-link{flex-basis:100%}
+  .copy-mail{font-size:16px}
+  .creditlist li{gap:6px 18px}
+  .creditlist + .experience-head{margin-top:40px}
+  /* One gutter down the whole page. */
+  .split-copy-right{padding-left:var(--gut)}
+  .concept-label{left:var(--gut)}
+  .link-watch-film{border-left:0}
+  .tile-gt002-links{gap:0 24px}
+  /* Personal work stays a step smaller than client work. */
+  .split-daftpunk{--glow-w:40%}
+  .split-daftpunk .split-media{flex-basis:40%}
+  .about-side{flex:1 1 100%}
+  /* The logo and the links below it share the bar without covering each other. */
+  .nav-links a::before{top:-6px;height:38px;transform:none}
 }
-
-/* Below ~360px the copy column is under 130px and COLLECTION overran it by
-   20px at 320. Measured with webfonts loaded, not estimated. */
-@media (max-width:359px){
-  .split-title{font-size:15.5px}
-  .split-daftpunk .split-title{font-size:14.5px}
-  /* The h1's clamp floor is 44px, which is wider than a 265px content box:
-     YOUSSEF overran by 3px at 320. */
-  .intro-name{font-size:38px}
-  .split-daftpunk .split-desc{font-size:12px}
-
+@media (min-width:600px) and (max-width:768px){
+  .concepts-grid{flex-wrap:nowrap}
+  .concept-tile{flex:1 1 0;min-width:0;height:30vw}
+  .concept-label{left:14px;font-size:3.5vw;white-space:nowrap}
 }

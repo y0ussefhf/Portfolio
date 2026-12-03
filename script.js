@@ -161,7 +161,7 @@ window.__revealsReady = true;
         e.target.classList.add("is-in");
         io.unobserve(e.target);
       });
-    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.08 });
+    }, { rootMargin: "0px 0px -3% 0px", threshold: 0.08 });
 
     var pending = [];
     els.forEach(function (el) {
@@ -175,7 +175,7 @@ window.__revealsReady = true;
       else { io.observe(el); pending.push(el); }
     });
 
-    // The observer's trigger line sits 12% up from the bottom of the viewport,
+    // The observer's trigger line sits 3% up from the bottom of the viewport,
     // and the last things on the page can never reach it: on a tall viewport the
     // contact links still sit below that line with the page scrolled as far as
     // it goes, so they stayed at opacity 0 until a zoom changed the viewport
@@ -259,7 +259,7 @@ window.__revealsReady = true;
     if (Math.abs(window.pageYOffset - want) < 2) return;
     // Instant, not smooth. This is correcting a jump that already happened, not
     // starting a new one, and a half-second glide here reads as a glitch.
-    window.scrollTo({ top: want, behavior: "auto" });
+    window.scrollTo({ top: want, behavior: "instant" });
   }
 
   window.addEventListener("load", function () {
@@ -267,5 +267,198 @@ window.__revealsReady = true;
     // Webfonts swapping in can shift the page one last time after load.
     setTimeout(settle, 300);
     setTimeout(giveUp, 1200);
+  });
+})();
+
+// ONE to EIGHT, once, the first time the About heading comes into view. The
+// markup already says EIGHT, so without this script, or with reduced motion, the
+// heading is simply right. The reveal adds .is-in while the heading is still
+// transparent, so swapping to ONE at that moment is never seen. ONE then waits
+// until the heading is well up the screen before anything counts. The slot is
+// held at the widest word so YEARS does not jitter, and closes up on EIGHT.
+(function () {
+  var head = document.querySelector(".about-heading");
+  var word = head && head.querySelector(".count");
+  if (!word || !word.animate || !("MutationObserver" in window)) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  var words = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
+  var holds = [700, 230, 240, 255, 275, 305, 360];
+  var ease = "cubic-bezier(0.16,1,0.3,1)";
+
+  function width(text) {
+    word.textContent = text;
+    return word.getBoundingClientRect().width;
+  }
+
+  function count(wide, last) {
+    var i = 0;
+    (function next() {
+      if (i === words.length - 1) return;
+      setTimeout(function () {
+        i += 1;
+        var end = i === words.length - 1;
+        word.textContent = words[i];
+        word.animate(
+          [{ transform: "translateX(-0.35em)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          { duration: end ? 600 : 200, easing: ease }
+        );
+        if (end) {
+          word.style.width = "";
+          word.animate([{ width: wide + "px" }, { width: last + "px" }], { duration: 600, easing: ease });
+        }
+        next();
+      }, holds[i]);
+    })();
+  }
+
+  function arm() {
+    var started = false;
+    var last = width("EIGHT");
+    var wide = Math.max.apply(null, words.map(width));
+    word.style.width = wide + "px";
+    word.textContent = words[0];
+    // Wait for the heading to clear the lower third, or for the page to run out.
+    function ready() {
+      var r = head.getBoundingClientRect();
+      if (started || r.bottom > window.innerHeight * 0.68) return;
+      started = true;
+      window.removeEventListener("scroll", ready);
+      count(wide, last);
+    }
+    window.addEventListener("scroll", ready, { passive: true });
+    ready();
+    // Someone who stops scrolling here must not be left looking at ONE.
+    setTimeout(function () {
+      if (started) return;
+      window.removeEventListener("scroll", ready);
+      started = true;
+      count(wide, last);
+    }, 1600);
+  }
+
+  if (head.classList.contains("is-in")) return;
+  var seen = new MutationObserver(function () {
+    if (!head.classList.contains("is-in")) return;
+    seen.disconnect();
+    arm();
+  });
+  seen.observe(head, { attributes: true, attributeFilter: ["class"] });
+})();
+
+// TOUCH, touched. Plays when the pointer lands on the word, on a click or tap,
+// and once from the middle the first time it scrolls into view. scale is
+// animated on its own, so it never fights the reveal's transform.
+(function () {
+  var word = document.querySelector(".contact-title-outline");
+  if (!word || !word.animate) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var ripple = null;
+
+  function touch(x, y) {
+    var r = word.getBoundingClientRect();
+    if (x === undefined) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    word.style.setProperty("--tx", (x - r.left) + "px");
+    word.style.setProperty("--ty", (y - r.top) + "px");
+    // Far enough for the tail of the ring (150px) to clear the last letter.
+    var far = Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y)) + 150;
+    word.animate(
+      [{ scale: 1 }, { scale: 0.955, offset: 0.22, easing: "cubic-bezier(0.16,1,0.3,1)" }, { scale: 1 }],
+      { duration: 560, easing: "ease-out" }
+    );
+    if (ripple) ripple.cancel();
+    word.classList.add("is-touched");
+    ripple = word.animate(
+      [{ "--ripple": "0px" }, { "--ripple": far + "px" }],
+      { duration: 1000, easing: "cubic-bezier(0.25,0.45,0.6,0.95)" }
+    );
+    var mine = ripple;
+    ripple.onfinish = function () { if (ripple === mine) word.classList.remove("is-touched"); };
+  }
+
+  // Not while scrolling: the word sliding under a resting pointer is not a touch.
+  word.addEventListener("pointerenter", function (e) {
+    if (e.pointerType === "mouse" && performance.now() - (window.__lastScroll || -1e4) > 150) touch(e.clientX, e.clientY);
+  });
+  word.addEventListener("pointerdown", function (e) { touch(e.clientX, e.clientY); });
+
+  if (!("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    if (!entries[0].isIntersecting) return;
+    io.disconnect();
+    setTimeout(function () { touch(); }, 700);
+  }, { threshold: 0.6 });
+  io.observe(word);
+})();
+
+// Hover by intent. A section lights up (.is-hot) only when the mouse itself moves
+// onto it and stays a beat. Scrolling turns it off and keeps it off until the
+// mouse moves again: browsers send a synthetic move after a scroll, which has the
+// same coordinates as before, so anything that has not travelled is ignored.
+(function () {
+  var page = document.querySelector(".page");
+  if (!page || !window.PointerEvent) return;
+  var targets = ".contact-link, .archive-band, .concept-tile, .split, .tile-gt002";
+  var hot = null, want = null, timer = 0, late = 0, travel = 0, px = null, py = null;
+
+  function set(el) {
+    clearTimeout(timer);
+    want = el;
+    if (el === hot) return;
+    if (hot) hot.classList.remove("is-hot");
+    hot = el;
+    if (hot) hot.classList.add("is-hot");
+  }
+
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var moved = e.clientX !== px || e.clientY !== py;
+    var step = px === null ? 0 : Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
+    px = e.clientX; py = e.clientY;
+    if (!moved) return;
+    if (performance.now() - (window.__lastScroll || -1e4) < 150) {
+      // Moving as a scroll dies out. A jolt from the wheel is ignored; a real move
+      // counts once the page is still, even if the mouse has already stopped.
+      travel += step;
+      clearTimeout(late);
+      if (travel > 12) late = setTimeout(function () { aim(document.elementFromPoint(px, py)); }, 170);
+      return;
+    }
+    aim(e.target);
+  }, { passive: true });
+
+  function aim(node) {
+    clearTimeout(late);
+    travel = 0;
+    var el = node && node.closest ? node.closest(targets) : null;
+    if (el === want) return;
+    want = el;
+    clearTimeout(timer);
+    // A short dwell, so crossing the page does not fire every row on the way.
+    timer = setTimeout(function () { set(want); }, 80);
+  }
+
+  window.addEventListener("scroll", function () {
+    window.__lastScroll = performance.now();
+    clearTimeout(late);
+    travel = 0;
+    if (hot || want) set(null);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", function () { set(null); });
+  window.addEventListener("blur", function () { set(null); });
+})();
+
+// The mail button opens a new email. It also copies the address, because a
+// mailto link does nothing on a machine without a mail app.
+(function () {
+  var b = document.querySelector(".copy-mail");
+  if (!b || !navigator.clipboard) return;
+  var say = b.parentNode.querySelector("[role=status]"), icon = b.innerHTML, t = 0;
+  b.addEventListener("click", function () {
+    navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
+      b.textContent = "Copied"; say.textContent = "Email address copied";
+      clearTimeout(t);
+      t = setTimeout(function () { b.innerHTML = icon; say.textContent = ""; }, 2400);
+    }, function () {});
   });
 })();
