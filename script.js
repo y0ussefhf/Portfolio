@@ -1,26 +1,108 @@
-// Hero video: only "activates" once a real <source> is dropped into the
-// .hero-video element in index.html. Until then the placeholder stays
-// visible and this is a no-op. Once a source is added, it also respects
-// prefers-reduced-motion instead of forcing autoplay on everyone.
-document.addEventListener("DOMContentLoaded", function () {
-  var heroFilm = document.querySelector(".hero-film");
-  var video = heroFilm && heroFilm.querySelector(".hero-video");
-  if (!video || !video.querySelector("source[src]")) return;
+// The GT-002 film, from Vimeo, is the first thing on the page. It plays muted and
+// looping behind the hero link. Choosing to watch it opens the whole frame, starts
+// from the beginning with sound and hands over Vimeo's own controls. The still is
+// underneath the whole time, so a slow or blocked player never leaves a hole.
+(function () {
+  var hero = document.querySelector(".hero-film");
+  var link = hero && hero.querySelector(".hero-link"), pause = hero && hero.querySelector(".hero-pause");
+  if (!link || !pause) return;
+  var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
+  var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
 
-  heroFilm.classList.add("has-video");
-
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduceMotion) {
-    video.removeAttribute("autoplay");
-    video.pause();
-  } else {
-    video.setAttribute("autoplay", "");
-    video.play().catch(function () {
-      // Autoplay can still be blocked by the browser; that's fine, the
-      // poster frame / first video frame just sits there instead.
-    });
+  function tell(method, value) {
+    if (!frame || !frame.contentWindow) return;
+    var m = { method: method };
+    if (value !== undefined) m.value = value;
+    frame.contentWindow.postMessage(JSON.stringify(m), V);
   }
-});
+  function load(muted) {
+    if (frame) frame.remove();
+    ready = false;
+    frame = document.createElement("iframe");
+    frame.className = "hero-player";
+    frame.title = "GT-002, original automotive concept film";
+    frame.allow = "autoplay; fullscreen; picture-in-picture";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0" +
+      (muted ? "&muted=1&loop=1&controls=0" : "");
+    if (muted) { frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); }
+    hero.querySelector(".fill").appendChild(frame);
+  }
+  function hold(on) {
+    held = on;
+    tell(on ? "pause" : "play");
+    pause.innerHTML = on ? icons.play : icons.pause;
+    pause.setAttribute("aria-label", on ? "Play the film" : "Pause the film");
+  }
+  function ambient() {
+    watching = false;
+    hero.classList.remove("is-watching", "is-playing");
+    pause.hidden = true;
+    if (held) hold(false);
+    if (calm) { if (frame) frame.remove(); frame = null; return; }
+    load(true);
+  }
+  function watch() {
+    watching = true;
+    clearTimeout(shown);
+    pause.hidden = true;
+    hero.classList.add("is-watching", "is-playing");
+    load(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    frame.focus({ preventScroll: true });
+    // Vimeo blocked or down: back to the still, with the film's other address.
+    setTimeout(function () {
+      if (!watching || ready) return;
+      calm = true;
+      link.href = "https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI";
+      link.lastChild.textContent = "Watch GT-002 on Behance";
+      link.dataset.out = "1";
+      ambient();
+    }, 7000);
+  }
+  window.addEventListener("message", function (e) {
+    if (e.origin !== V || !frame || e.source !== frame.contentWindow) return;
+    var d = e.data;
+    try { if (typeof d === "string") d = JSON.parse(d); } catch (x) { return; }
+    if (d.event === "ready" && !ready) {
+      ready = true;
+      ["timeupdate", "playProgress", "ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
+      if (!seen && !watching) tell("pause");
+    }
+    // Vimeo draws its bar for a moment when a film starts. Wait it out.
+    if ((d.event === "timeupdate" || d.event === "playProgress") && !watching && !hero.classList.contains("is-playing") && !shown) {
+      shown = setTimeout(function () {
+        shown = 0;
+        if (watching) return;
+        hero.classList.add("is-playing");
+        pause.hidden = false;
+      }, 2600);
+    }
+    if ((d.event === "ended" || d.event === "finish") && watching) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      ambient();
+      link.focus({ preventScroll: true });
+    }
+  });
+  link.addEventListener("click", function (e) {
+    if (link.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    watch();
+  });
+  pause.addEventListener("click", function () { hold(!held); });
+  // Nothing plays off screen, with or without sound.
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (en) {
+      seen = en[0].intersectionRatio > 0.15;
+      if (!seen) tell("pause");
+      else if (!watching && !held) tell("play");
+    }, { threshold: [0, 0.15, 0.3] }).observe(hero);
+  }
+  if (calm) return;
+  if (document.readyState === "complete") load(true);
+  else window.addEventListener("load", function () { if (!watching) load(true); });
+})();
 
 
 // Active-section state for the sticky nav. The page is ~6800px tall with three
