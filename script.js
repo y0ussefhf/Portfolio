@@ -8,15 +8,17 @@
   if (!link || !pause) return;
   var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
   var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function tell(method, value) {
-    if (!frame || !frame.contentWindow) return;
+    if (!ready || !frame || !frame.contentWindow) return;
     var m = { method: method };
     if (value !== undefined) m.value = value;
     frame.contentWindow.postMessage(JSON.stringify(m), V);
   }
-  function load(muted) {
+  // The still is the film at 11 seconds, so the first run starts there and the
+  // picture simply begins to move.
+  function load(muted, again) {
     if (frame) frame.remove();
     ready = false;
     frame = document.createElement("iframe");
@@ -25,7 +27,7 @@
     frame.allow = "autoplay; fullscreen; picture-in-picture";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0" +
-      (muted ? "&muted=1&loop=1&controls=0" : "");
+      (muted ? "&muted=1&loop=1&controls=0" + (again ? "" : "#t=11s") : "");
     if (muted) { frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); }
     hero.querySelector(".fill").appendChild(frame);
   }
@@ -41,16 +43,28 @@
     pause.hidden = true;
     if (held) hold(false);
     if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true);
+    load(true, true);
   }
-  function watch() {
+  // Some browsers refuse to start a film by themselves (battery saver, a setting).
+  // Ask again, and if nothing has moved by then, show Vimeo's player and its button.
+  function nudge(n) {
+    setTimeout(function () {
+      if (watching || held || hero.classList.contains("is-playing") || shown) return;
+      if (!seen || document.hidden) { nudge(n); return; }
+      if (n < 2) { tell("play"); nudge(n + 1); return; }
+      watch(true);
+    }, 1800);
+  }
+  function watch(quiet) {
     watching = true;
     clearTimeout(shown);
     pause.hidden = true;
     hero.classList.add("is-watching", "is-playing");
     load(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    frame.focus({ preventScroll: true });
+    if (!quiet) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      frame.focus({ preventScroll: true });
+    }
     // Vimeo blocked or down: back to the still, with the film's other address.
     setTimeout(function () {
       if (!watching || ready) return;
@@ -69,15 +83,16 @@
       ready = true;
       ["timeupdate", "playProgress", "ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
       if (!seen && !watching) tell("pause");
+      if (!watching) nudge(0);
     }
-    // Vimeo draws its bar for a moment when a film starts. Wait it out.
+    // The first report comes once frames are really moving, so the still can go.
     if ((d.event === "timeupdate" || d.event === "playProgress") && !watching && !hero.classList.contains("is-playing") && !shown) {
       shown = setTimeout(function () {
         shown = 0;
         if (watching) return;
         hero.classList.add("is-playing");
         pause.hidden = false;
-      }, 2600);
+      }, 60);
     }
     if ((d.event === "ended" || d.event === "finish") && watching) {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -88,7 +103,7 @@
   link.addEventListener("click", function (e) {
     if (link.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    watch();
+    watch(false);
   });
   pause.addEventListener("click", function () { hold(!held); });
   // Nothing plays off screen, with or without sound.
@@ -100,8 +115,7 @@
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
   if (calm) return;
-  if (document.readyState === "complete") load(true);
-  else window.addEventListener("load", function () { if (!watching) load(true); });
+  load(true);
 })();
 
 

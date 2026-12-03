@@ -820,6 +820,9 @@ html{scroll-behavior:smooth}
 .contact-mail{grid-column:1/-1;display:flex;align-items:stretch;gap:var(--off);font-size:var(--t3)}
 .contact-mail .contact-link{flex:1 1 auto;min-width:0;font-weight:600;letter-spacing:-0.035em;padding:clamp(14px,1.3vw,36px) 0;line-height:1.1}
 .contact-mail .contact-link:is(.is-hot,:focus-visible){padding-left:16px}
+/* The rule belongs to the row, so it runs over the mail icon too. */
+.contact-mail{border-top:var(--rule)}
+.contact-mail .contact-link{border-top:0}
 .copy-mail{flex:none;align-self:center;min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Archivo,sans-serif;letter-spacing:-0.01em;color:var(--ink);background:none;border:1px solid rgba(237,223,201,0.45);cursor:pointer}
 .copy-mail[hidden]{display:none}
 .copy-mail:hover{background:var(--brand);border-color:var(--mark)}
@@ -846,7 +849,7 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
   :root{--hero:min(56.25vw,max(36vw,calc(100svh - var(--nav) - var(--space)*0.75 - var(--t1b)*0.8 - 5vw)));
     --head:calc(var(--off)*0.8 + var(--t3)*0.94 + var(--off)*0.8)}
   .hero-film{height:var(--hero)}
-  .hero-film .tile-img{object-position:50% 53%}
+  .hero-film .tile-img{object-position:50% 67%}
   .intro{padding-top:calc(var(--space)*0.45)}
   /* WORK lands with the heading, the whole GT-002 tile and its buttons on screen. */
   .work-heading{padding-bottom:calc(var(--off)*0.8)}
@@ -875,7 +878,7 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
 @media (prefers-reduced-motion:reduce){.copy-mail{transition:none}}
 
 /* --- The film first, and phone fixes ------------------------------------------ */
-.hero-player{position:absolute;z-index:1;left:50%;top:50%;translate:-50% calc(-50% - max(0px,(56.25vw - var(--hero))*0.17));width:max(100%,var(--hero)*16/9);aspect-ratio:16/9;border:0;opacity:0;pointer-events:none;transition:opacity 0.9s linear}
+.hero-player{position:absolute;z-index:1;left:50%;top:50%;translate:-50% calc(-50% - max(0px,(56.25vw - var(--hero))*0.17));width:calc(max(100%,var(--hero)*16/9) + 6px);aspect-ratio:16/9;border:0;opacity:0;pointer-events:none;transition:opacity 0.35s linear}
 .is-playing .hero-player{opacity:1}
 .hero-film .tile-img{z-index:0}
 /* Some shots are bright: the words keep a shadow to stand on. */
@@ -954,8 +957,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .cl-when{flex-basis:100%}
   .cl-what{flex-basis:100%}
   .contact-links{grid-template-columns:1fr;font-size:clamp(16px,4.8vw,22px)}
-  .contact-mail{align-items:center;gap:12px;font-size:clamp(17px,5.4vw,30px);border-top:var(--rule)}
-  .contact-mail .contact-link{border-top:0}
+  .contact-mail{align-items:center;gap:12px;font-size:clamp(17px,5.4vw,30px)}
   .copy-mail{font-size:16px;min-width:48px;min-height:44px;padding:0 10px}
   .creditlist li{gap:6px 18px}
   .creditlist + .experience-head{margin-top:40px}
