@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Youssef Hesham | Automotive CGI, Product Visualization, Concept Design</title>
-<meta name="description" content="Youssef Hesham. Automotive CGI, product visualization and concept design, from Cairo. Cars, products and ideas turned into something you can see, feel and believe.">
+<meta name="description" content="Youssef Hesham, 3D artist and creative team lead in Cairo. Automotive CGI, product visualization and concept design.">
 <link rel="canonical" href="https://www.youssefhf.art/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Youssef Hesham">
 <meta property="og:title" content="Youssef Hesham | Automotive CGI, Product Visualization, Concept Design">
-<meta property="og:description" content="Youssef Hesham. Automotive CGI, product visualization and concept design, from Cairo. Cars, products and ideas turned into something you can see, feel and believe.">
+<meta property="og:description" content="Youssef Hesham, 3D artist and creative team lead in Cairo. Automotive CGI, product visualization and concept design.">
 <meta property="og:url" content="https://www.youssefhf.art/">
 <meta property="og:image" content="https://www.youssefhf.art/uploads/gt002-hero.jpg">
 <meta property="og:image:width" content="1920">
@@ -17,13 +17,13 @@
 <meta property="og:image:alt" content="GT-002 concept car in silhouette against a red wall bearing the GT-002 wordmark">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Youssef Hesham | Automotive CGI, Product Visualization, Concept Design">
-<meta name="twitter:description" content="Youssef Hesham. Automotive CGI, product visualization and concept design, from Cairo. Cars, products and ideas turned into something you can see, feel and believe.">
+<meta name="twitter:description" content="Youssef Hesham, 3D artist and creative team lead in Cairo. Automotive CGI, product visualization and concept design.">
 <meta name="twitter:image" content="https://www.youssefhf.art/uploads/gt002-hero.jpg">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 <script>
 document.documentElement.classList.add("js");
 setTimeout(function () {
@@ -45,8 +45,8 @@ setTimeout(function () {
   "name": "Youssef Hesham",
   "url": "https://www.youssefhf.art/",
   "image": "https://www.youssefhf.art/uploads/gt002-hero.jpg",
-  "jobTitle": "Senior 3D Artist",
-  "description": "Youssef Hesham. Automotive CGI, product visualization and concept design, from Cairo. Cars, products and ideas turned into something you can see, feel and believe.",
+  "jobTitle": ["Creative Team Lead", "3D Artist"],
+  "description": "Youssef Hesham, 3D artist and creative team lead in Cairo. Automotive CGI, product visualization and concept design.",
   "email": "mailto:youssof.hesham@gmail.com",
   "address": {
     "@type": "PostalAddress",
@@ -76,10 +76,10 @@ setTimeout(function () {
 </script>
 </head>
 <body>
-<a href="#work" class="skip-link">Skip to content</a>
-<div class="page">
+<a href="#main" class="skip-link">Skip to content</a>
+<div class="page" id="top">
   <div class="grain"></div>
-  <nav class="nav">
+  <nav class="nav" aria-label="Main">
     <div class="nav-glass" aria-hidden="true">
       <div class="nav-glass__stage" id="navGlassDisp"></div>
       <div class="nav-glass__stage nav-glass__base" id="navGlassBase"></div>
@@ -95,8 +95,7 @@ setTimeout(function () {
       </div>
       <div class="nav-glass__tint"></div>
     </div>
-    <a href="#work" class="logo">YOUSSEF HESHAM</a>
-    <span class="nav-role">Automotive CGI and product visualization</span>
+    <a href="#top" class="logo">YOUSSEF HESHAM</a>
     <span class="spacer"></span>
     <div class="nav-links">
       <a href="#work">WORK</a>
@@ -104,116 +103,123 @@ setTimeout(function () {
       <a href="#contact">CONTACT</a>
     </div>
   </nav>
+  <main id="main" tabindex="-1">
   <header id="gt-002-film" class="hero-film">
     <div class="fill">
-      <video class="hero-video" muted loop playsinline aria-hidden="true" poster="uploads/gt002-hero.jpg"></video>
-      <img class="tile-img" src="uploads/gt002-hero.jpg" alt="GT-002 concept car in silhouette against a red wall bearing the GT-002 wordmark" fetchpriority="high" decoding="async">
+      <video class="hero-video" muted loop playsinline aria-hidden="true"></video>
+      <img class="tile-img" src="uploads/gt002-hero.jpg" srcset="uploads/gt002-hero.jpg 1920w, uploads/gt002-hero-2880.jpg 2880w" sizes="100vw" alt="GT-002 concept car in silhouette against a red wall bearing the GT-002 wordmark" fetchpriority="high" decoding="async">
     </div>
     <div class="hero-film-darken"></div>
     <div class="hero-film-vignette"></div>
+    <a href="GT-002 Case Study.html#film" class="hero-link">Watch GT-002, 47 seconds <span class="ar ar-go" aria-hidden="true"></span></a>
   </header>
   <section class="intro">
     <h1 class="intro-name" data-reveal>YOUSSEF HESHAM</h1>
     <div class="intro-tag" data-reveal style="--d:80ms"><span>AUTOMOTIVE CGI<i> ·</i></span> <span>PRODUCT VISUALIZATION<i> ·</i></span> <span>CONCEPT DESIGN</span></div>
-    <p class="intro-copy" data-reveal style="--d:160ms">Cars, products, ideas. Some start as a sketch, some as a CAD file, some barely exist at all. I turn them into something you can see, feel and believe.</p>
+    <div class="intro-row" data-reveal style="--d:160ms">
+      <p class="intro-copy">3D artist and creative team lead. I design the cars, then make the films.</p>
+      <p class="intro-copy">Based in Cairo, working worldwide. Get in touch about projects and roles.</p>
+    </div>
   </section>
-  <section id="work" class="work">
-    <h2 class="work-heading" data-reveal>SELECTED WORK</h2>
-    <div class="tile tile-gt002">
+  <section class="work" aria-labelledby="work">
+    <div id="more" class="archive">
+      <a href="https://www.behance.net/youssefhf" target="_blank" rel="noopener noreferrer" class="archive-band" data-reveal="fade">
+        <div class="archive-band-copy">
+          <h2 class="archive-title">THE FULL ARCHIVE</h2>
+          <p class="archive-desc">58 projects on Behance: product, automotive and character work.</p>
+        </div>
+        <span class="archive-cta"><span class="archive-arrow ar" aria-hidden="true"></span><span class="sr-only"> (opens in a new tab)</span></span>
+      </a>
+    </div>
+    <h2 id="work" class="work-heading" data-reveal>SELECTED WORK</h2>
+    <div id="gt-002" class="tile tile-gt002">
       <div class="fill"><img class="tile-img" src="uploads/gt002-intro.jpg" alt="GT-002 concept car head on, green paint against a red background" loading="lazy" decoding="async"></div>
       <div class="tile-gt002-shade"></div>
       <a href="GT-002 Case Study.html" class="tile-gt002-link" tabindex="-1" aria-hidden="true"></a>
       <div class="tile-gt002-copy" data-reveal>
-        <div class="tile-gt002-badge">BEHANCE 3D MOTION FEATURE</div>
         <h3 class="tile-gt002-title">GT-002</h3>
-        <div class="tile-gt002-desc">An original automotive concept film, made against the grain of sterile digital design.</div>
+        <div class="tile-gt002-desc">An original automotive concept film, made against the grain of sterile digital design. <span class="title-line">Designed, modeled, lit, animated and edited solo.</span> <span class="title-line">A Behance 3D Motion feature.</span></div>
         <div class="tile-gt002-links">
           <a href="GT-002 Case Study.html" class="link-case-study">Read the case study</a>
-          <a href="https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI" target="_blank" rel="noopener noreferrer" class="link-watch-film">Watch the film <span class="archive-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+          <a href="GT-002 Case Study.html#film" class="link-watch-film">Watch the film</a>
         </div>
       </div>
     </div>
     <div class="split split-right">
+      <a href="https://www.behance.net/gallery/253152793/THNYAN-ASTON-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="split-link" tabindex="-1" aria-hidden="true"></a>
       <div class="split-copy split-copy-right" data-reveal>
-        <span class="split-eyebrow">THNYAN</span>
         <h3 class="split-title" style="color:#e8b04b">ASTON</h3>
-        <div class="split-desc">A fragrance line for THNYAN, our in-house brand. I designed the look of the 3D videos.</div>
+        <div class="split-desc">CGI for a THNYAN fragrance line, done <span class="nb">in-house</span> at Five Brothers Marketing. I&nbsp;designed the look of the 3D videos.</div>
+        <span class="split-cta" aria-hidden="true">View on Behance <span class="ar" aria-hidden="true"></span></span>
       </div>
-      <div data-reveal="fade" class="split-media hover-brighten" style="--bloom:url('uploads/aston.jpg')">
+      <div data-reveal="fade" class="split-media hover-brighten">
         <div class="fill"><img class="tile-img" src="uploads/aston.jpg" alt="THNYAN ASTON eau de parfum bottle on stacked wood with drifting smoke" loading="lazy" decoding="async"></div>
-        <a href="https://www.behance.net/gallery/253152793/THNYAN-ASTON-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="THNYAN ASTON on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://www.behance.net/gallery/253152793/THNYAN-ASTON-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="THNYAN ASTON on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         <div class="split-media-shade split-media-shade-warm"></div>
       </div>
     </div>
     <div class="split split-left">
+      <a href="https://www.behance.net/gallery/254640459/THNYAN-Origins-Collection-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="split-link" tabindex="-1" aria-hidden="true"></a>
       <div class="split-copy split-copy-left" data-reveal>
-        <span class="split-eyebrow">THNYAN</span>
         <h3 class="split-title" style="color:#6DC7EA">ORIGINS <span class="title-line">COLLECTION</span></h3>
-        <div class="split-desc split-desc-wide">Every fragrance gets its own environment. Full CGI throughout: modeling, look development, lighting, rendering and compositing. Concept and art direction developed in-house.</div>
+        <div class="split-desc split-desc-wide">Also for THNYAN. Full CGI: modeling, look development, lighting, rendering and compositing. Concept and art direction by the in-house team.</div>
+        <span class="split-cta" aria-hidden="true">View on Behance <span class="ar" aria-hidden="true"></span></span>
       </div>
-      <div data-reveal="fade" class="split-media hover-brighten-contrast" style="--bloom:url('uploads/origins.jpg')">
-        <div class="fill"><img class="tile-img" src="uploads/origins.jpg" alt="THNYAN Origins Collection bottle set into cracked blue ice" loading="lazy" decoding="async"></div>
-        <a href="https://www.behance.net/gallery/254640459/THNYAN-Origins-Collection-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="THNYAN Origins Collection on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+      <div data-reveal="fade" class="split-media hover-brighten-contrast">
+        <div class="fill"><img class="tile-img" src="uploads/origins.jpg" srcset="uploads/origins.jpg 2000w, uploads/origins-2880.jpg 2880w" sizes="(max-width:768px) 125vw, 68vw" alt="THNYAN Origins Collection bottle set into cracked blue ice" loading="lazy" decoding="async"></div>
+        <a href="https://www.behance.net/gallery/254640459/THNYAN-Origins-Collection-CGI-Product-Advertising" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="THNYAN Origins Collection on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         <div class="split-media-shade split-media-shade-cool"></div>
       </div>
     </div>
     <div class="concepts">
       <div class="concepts-heading" data-reveal>
-        <h2 class="concepts-title">SELECTED AUTOMOTIVE CONCEPTS</h2>
-        <div class="concepts-desc">A multi-year arc of original vehicle design, from first sketch package to finished render.</div>
+        <h2 class="concepts-title">AUTOMOTIVE CONCEPTS</h2>
+        <div class="concepts-desc">Personal vehicle design studies. Each opens on Behance.</div>
       </div>
       <div class="concepts-grid">
         <div class="concept-tile concept-tile-hh" data-reveal style="--d:0ms">
-          <img class="tile-img" src="uploads/hh1001.jpg" alt="HH-1001 concept car in red, side view on a woodland road" style="object-position:center 54%" loading="lazy" decoding="async">
-          <div class="concept-label">HH-1001</div>
-          <a href="https://www.behance.net/gallery/199717431/HH-1001-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="HH-1001 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+          <img class="tile-img" src="uploads/hh1001.jpg" srcset="uploads/hh1001.jpg 948w, uploads/hh1001-1600.jpg 1600w" sizes="(max-width:768px) 100vw, 48vw" alt="HH-1001 concept car in red, side view on a woodland road" style="object-position:center 54%" loading="lazy" decoding="async">
+          <h3 class="concept-label">HH-1001</h3>
+          <a href="https://www.behance.net/gallery/199717431/HH-1001-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="HH-1001 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         </div>
         <div class="concept-tile concept-tile-s" data-reveal style="--d:90ms">
-          <img class="tile-img" src="uploads/s1002.jpg" alt="S-1002 concept car in blue, drifting at night through blurred city lights" style="object-position:center 64%" loading="lazy" decoding="async">
-          <div class="concept-label">S-1002</div>
-          <a href="https://www.behance.net/gallery/171923157/S-1002-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="S-1002 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+          <img class="tile-img" src="uploads/s1002.jpg" srcset="uploads/s1002.jpg 1125w, uploads/s1002-2160.jpg 2160w" sizes="(max-width:600px) 100vw, 48vw" alt="S-1002 concept car in blue, drifting at night through blurred city lights" style="object-position:center 64%" loading="lazy" decoding="async">
+          <h3 class="concept-label">S-1002</h3>
+          <a href="https://www.behance.net/gallery/171923157/S-1002-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="S-1002 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         </div>
         <div class="concept-tile concept-tile-ls" data-reveal style="--d:180ms">
           <img class="tile-img" src="uploads/ls1001.jpg" alt="LS-1001 concept car in black, rear view under an overcast sky" style="object-position:center 58%" loading="lazy" decoding="async">
-          <div class="concept-label">LS-1001</div>
-          <a href="https://www.behance.net/gallery/205306535/LS-1001-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="LS-1001 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+          <h3 class="concept-label">LS-1001</h3>
+          <a href="https://www.behance.net/gallery/205306535/LS-1001-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="LS-1001 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         </div>
       </div>
     </div>
     <div class="split split-daftpunk">
+      <a href="https://www.behance.net/gallery/212155959/Daft-Punk-Character-Art" target="_blank" rel="noopener noreferrer" class="split-link" tabindex="-1" aria-hidden="true"></a>
       <div class="split-copy split-copy-center" data-reveal>
-        <h3 class="split-title">DAFT PUNK</h3>
-        <div class="split-desc">A personal project, built end to end. Modeling, materials, shaders, lighting and rigging.</div>
+        <h2 class="split-title">DAFT PUNK</h2>
+        <div class="split-desc">Personal project. Modeling, materials, shaders, lighting and rigging.</div>
+        <span class="split-cta" aria-hidden="true">View on Behance <span class="ar" aria-hidden="true"></span></span>
       </div>
-      <div data-reveal="fade" class="split-media" style="--bloom:url('uploads/daftpunk.jpg')">
-        <div class="fill"><img class="tile-img" src="uploads/daftpunk.jpg" alt="Daft Punk gold helmet seen from behind over a sequinned jacket" loading="lazy" decoding="async"></div>
-        <a href="https://www.behance.net/gallery/212155959/Daft-Punk-Character-Art" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="Daft Punk on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true">↗</span></a>
+      <div data-reveal="fade" class="split-media">
+        <div class="fill"><img class="tile-img" src="uploads/daftpunk.jpg" srcset="uploads/daftpunk.jpg 2000w, uploads/daftpunk-3600.jpg 3600w" sizes="(max-width:768px) 160vw, 101vw" alt="Daft Punk gold helmet seen from behind over a sequinned jacket" loading="lazy" decoding="async"></div>
+        <a href="https://www.behance.net/gallery/212155959/Daft-Punk-Character-Art" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="Daft Punk on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="ar"></span></span></a>
         <div class="split-media-shade split-media-shade-dark"></div>
       </div>
     </div>
-    <div id="more" class="archive">
-      <a href="https://www.behance.net/youssefhf" target="_blank" rel="noopener noreferrer" class="archive-band" data-reveal>
-        <div class="archive-band-copy">
-          <h2 class="archive-title">THE FULL ARCHIVE</h2>
-          <p class="archive-desc">Seven years of product, automotive and character work, organized and kept current on Behance.</p>
-        </div>
-        <span class="archive-cta">behance.net/youssefhf <span class="archive-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></span>
-      </a>
-    </div>
   </section>
   <section id="about" class="about">
+    <h2 class="about-heading" data-reveal aria-label="Eight years in 3D."><span class="count">EIGHT</span>&nbsp;YEARS IN&nbsp;<span class="moss">3D.</span></h2>
     <div class="about-main" data-reveal>
-      <h2 class="about-heading"><span class="title-line">Seven years turning ideas</span> <span class="title-line">into things you can</span> <span class="about-heading-dim">almost touch.</span></h2>
-      <p class="about-copy">Automotive CGI, product visualization, character work and concept design, shaped by a background in architectural engineering and years of hands-on 3D. I lead the THNYAN creative team at Five Brothers Marketing in Cairo.</p>
-      <p class="about-copy about-copy-secondary">I care about what makes an image feel physical. The weight of a form, the way a surface catches light, what stays hidden, and how much detail is enough.</p>
+      <p class="about-copy">I learned to design in architectural engineering: the research, the concept, the flow of a line, how parts connect. That is how I design cars. I also lead the THNYAN creative team at Five Brothers Marketing in Cairo.</p>
     </div>
     <div class="about-side" data-reveal style="--d:120ms">
       <div class="about-location">
         <span class="about-location-city">Cairo, Egypt</span>
-        <span class="about-location-line">Working worldwide · GMT+3</span>
-        <span class="about-location-line">Open to full-time &amp; selected freelance</span>
+        <span class="about-location-line">Working worldwide, Cairo time</span>
       </div>
       <div class="about-programs">
+        <div class="about-sub">
         <span class="about-label">MAIN PROGRAMS</span>
         <div class="about-programs-list">
           <div class="about-program"><span aria-hidden="true" class="icon icon-blender"></span><span>Blender</span></div>
@@ -222,17 +228,26 @@ setTimeout(function () {
           <div class="about-program"><span aria-hidden="true" class="icon icon-ae"></span><span>After Effects</span></div>
           <div class="about-program"><span aria-hidden="true" class="icon icon-zbrush"></span><span>ZBrush</span></div>
         </div>
+        </div>
         <div class="about-sub">
           <span class="about-label about-label-small">RENDERING</span>
-          <span class="about-sub-copy">OctaneRender, mostly. Cycles and Arnold when a pipeline calls for it.</span>
+          <div class="about-programs-list">
+          <div class="about-program"><span aria-hidden="true" class="icon icon-octane"></span><span>OctaneRender</span></div>
+          <div class="about-program"><span aria-hidden="true" class="icon icon-blender"></span><span>Cycles</span></div>
+          <div class="about-program"><span aria-hidden="true" class="icon icon-arnold"></span><span>Arnold</span></div>
+          </div>
+          <span class="about-note">Octane for most work. Cycles and Arnold when a pipeline calls for it.</span>
         </div>
         <div class="about-sub">
           <span class="about-label about-label-small">PROCEDURAL &amp; CAD</span>
-          <span class="about-sub-copy">Geometry Nodes, Rhino, AutoCAD</span>
+          <div class="about-programs-list">
+          <div class="about-program"><span aria-hidden="true" class="icon icon-geonodes"></span><span>Geometry Nodes</span></div>
+          <div class="about-program"><span aria-hidden="true" class="icon icon-rhino"></span><span>Rhino</span></div>
+          </div>
         </div>
         <div class="about-sub">
-          <span class="about-label about-label-small">AI-ASSISTED PRODUCTION</span>
-          <span class="about-sub-copy about-sub-copy-dim">Higgsfield, Magnific, Adobe Firefly, ElevenLabs</span>
+          <span class="about-label about-label-small">AI TOOLS</span>
+          <span class="about-sub-copy about-sub-copy-dim">No AI in any project shown here. At work I also make full videos with Higgsfield, Magnific, Adobe Firefly and ElevenLabs.</span>
         </div>
       </div>
     </div>
@@ -242,41 +257,44 @@ setTimeout(function () {
       <h2 class="experience-title">EXPERIENCE</h2>
     </div>
     <ol class="creditlist">
-      <li><span class="cl-when">2026 →</span><span class="cl-what">Acting Creative Team Lead</span><span class="cl-where">Five Brothers Marketing, Cairo</span></li>
-      <li><span class="cl-when">2025 →</span><span class="cl-what">3D Artist</span><span class="cl-where">Five Brothers Marketing, Cairo</span></li>
-      <li><span class="cl-when">2019 →</span><span class="cl-what">Freelance CGI Artist &amp; Designer</span><span class="cl-where">Independent, remote</span></li>
+      <li class="cl-now"><span class="cl-when">2026 to now</span><span class="cl-what">Creative Team Lead</span><span class="cl-where">Five Brothers Marketing, Cairo</span><span class="cl-did">I lead a team of five, review the work before it ships, and still make 3D myself.</span></li>
+      <li class="cl-now"><span class="cl-when">2025 to now</span><span class="cl-what">3D Artist</span><span class="cl-where">Five Brothers Marketing, Cairo</span></li>
+      <li class="cl-now"><span class="cl-when">2019 to now</span><span class="cl-what">Freelance CGI Artist &amp; Designer</span><span class="cl-where">Independent, remote</span></li>
     </ol>
+    <div class="experience-head">
+      <h2 class="experience-title">EDUCATION</h2>
+    </div>
     <ol class="creditlist creditlist-edu">
-      <li><span class="cl-when">2018 to 2023</span><span class="cl-what">B.Sc. Architectural Engineering</span><span class="cl-where"><abbr title="Arab Academy for Science, Technology and Maritime Transport">AASTMT</abbr></span></li>
-      <li><span class="cl-when">2027</span><span class="cl-what">MBA Candidate, Marketing Management</span><span class="cl-where"><abbr title="Arab Academy for Science, Technology and Maritime Transport">AASTMT</abbr>, expected</span></li>
+      <li><span class="cl-when">Expected 2027</span><span class="cl-what">MBA Candidate, Marketing Management</span><span class="cl-where">AASTMT</span></li>
+      <li><span class="cl-when">2018 to 2023</span><span class="cl-what">B.Sc. Architectural Engineering</span><span class="cl-where">AASTMT</span></li>
+      <li class="cl-note">AASTMT is the Arab Academy for Science, Technology and Maritime Transport.</li>
     </ol>
   </section>
-  <section id="contact" class="contact">
+  </main>
+  <footer id="contact" class="contact">
     <h2 class="contact-title" data-reveal>GET IN<span class="sr-only"> TOUCH</span></h2>
     <div class="contact-title contact-title-outline" aria-hidden="true" data-reveal style="--d:90ms">TOUCH</div>
+    <p class="contact-line" data-reveal style="--d:140ms">For projects and roles. CV on request.</p>
     <div class="contact-links" data-reveal style="--d:180ms">
-      <a href="mailto:youssof.hesham@gmail.com" class="contact-link">
-        <span class="contact-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15"></rect><path d="M2.5 5.5 12 13.5 21.5 5.5"></path></svg></span>
-        <span>youssof.hesham@gmail.com</span>
+      <div class="contact-mail">
+        <a href="mailto:youssof.hesham@gmail.com" class="contact-link">youssof.hesham@gmail.com</a>
+        <a href="mailto:youssof.hesham@gmail.com" class="copy-mail" data-copy="youssof.hesham@gmail.com" aria-label="Email Youssef"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h20v14H2z"></path><path d="m2.500 6 9.500 7.500L21.500 6"></path></svg></a>
+        <span class="sr-only" role="status" aria-live="polite"></span>
+      </div>
+      <a href="https://www.linkedin.com/in/youssefhf" class="contact-link" target="_blank" rel="noopener noreferrer">
+        <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"></path></svg></span><span>linkedin.com/in/youssefhf</span><span class="contact-arrow"><span class="ar" aria-hidden="true"></span></span><span class="sr-only"> (opens in a new tab)</span>
       </a>
       <a href="https://www.behance.net/youssefhf" class="contact-link" target="_blank" rel="noopener noreferrer">
-        <span class="contact-icon contact-icon-text">Bē</span>
-        <span>behance.net/youssefhf</span><span class="contact-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span>
+        <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M16.969 16.927a2.561 2.561 0 0 0 1.901.677 2.501 2.501 0 0 0 1.531-.475c.362-.235.636-.584.779-.99h2.585a5.091 5.091 0 0 1-1.9 2.896 5.292 5.292 0 0 1-3.091.88 5.839 5.839 0 0 1-2.284-.433 4.871 4.871 0 0 1-1.723-1.211 5.657 5.657 0 0 1-1.08-1.874 7.057 7.057 0 0 1-.383-2.393c-.005-.8.129-1.595.396-2.349a5.313 5.313 0 0 1 5.088-3.604 4.87 4.87 0 0 1 2.376.563c.661.362 1.231.87 1.668 1.485a6.2 6.2 0 0 1 .943 2.133c.194.821.263 1.666.205 2.508h-7.699c-.063.79.184 1.574.688 2.187ZM6.947 4.084a8.065 8.065 0 0 1 1.928.198 4.29 4.29 0 0 1 1.49.638c.418.303.748.711.958 1.182.241.579.357 1.203.341 1.83a3.506 3.506 0 0 1-.506 1.961 3.726 3.726 0 0 1-1.503 1.287 3.588 3.588 0 0 1 2.027 1.437c.464.747.697 1.615.67 2.494a4.593 4.593 0 0 1-.423 2.032 3.945 3.945 0 0 1-1.163 1.413 5.114 5.114 0 0 1-1.683.807 7.135 7.135 0 0 1-1.928.259H0V4.084h6.947Zm-.235 12.9c.308.004.616-.029.916-.099a2.18 2.18 0 0 0 .766-.332c.228-.158.411-.371.534-.619.142-.317.208-.663.191-1.009a2.08 2.08 0 0 0-.642-1.715 2.618 2.618 0 0 0-1.696-.505h-3.54v4.279h3.471Zm13.635-5.967a2.13 2.13 0 0 0-1.654-.619 2.336 2.336 0 0 0-1.163.259 2.474 2.474 0 0 0-.738.62 2.359 2.359 0 0 0-.396.792c-.074.239-.12.485-.137.734h4.769a3.239 3.239 0 0 0-.679-1.785l-.002-.001Zm-13.813-.648a2.254 2.254 0 0 0 1.423-.433c.399-.355.607-.88.56-1.413a1.916 1.916 0 0 0-.178-.891 1.298 1.298 0 0 0-.495-.533 1.851 1.851 0 0 0-.711-.274 3.966 3.966 0 0 0-.835-.073H3.241v3.631h3.293v-.014ZM21.62 5.122h-5.976v1.527h5.976V5.122Z"></path></svg></span><span>behance.net/youssefhf</span><span class="contact-arrow"><span class="ar" aria-hidden="true"></span></span><span class="sr-only"> (opens in a new tab)</span>
       </a>
-      <a href="https://linkedin.com/in/youssefhf" target="_blank" rel="noopener noreferrer" class="contact-link">
-        <span class="contact-icon contact-icon-text">in</span>
-        <span>linkedin.com/in/youssefhf</span><span class="contact-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span>
-      </a>
-      <a href="https://instagram.com/youssefhf_/" target="_blank" rel="noopener noreferrer" class="contact-link">
-        <span class="contact-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5"></rect><circle cx="12" cy="12" r="4.2"></circle><circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none"></circle></svg></span>
-        <span>instagram.com/youssefhf_</span><span class="contact-arrow" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span>
+      <a href="https://www.instagram.com/youssefhf_/" class="contact-link" target="_blank" rel="noopener noreferrer">
+        <span class="contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M4.5 2h15A2.5 2.5 0 0 1 22 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 19.5v-15A2.5 2.5 0 0 1 4.5 2Zm0 2.2a.3.3 0 0 0-.3.3v15c0 .17.13.3.3.3h15a.3.3 0 0 0 .3-.3v-15a.3.3 0 0 0-.3-.3h-15ZM12 7.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6Zm0 2.2a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2Zm5.2-4a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z"></path></svg></span><span>instagram.com/youssefhf_</span><span class="contact-arrow"><span class="ar" aria-hidden="true"></span></span><span class="sr-only"> (opens in a new tab)</span>
       </a>
     </div>
     <div class="footer-row">
       <span class="footer-text">© 2026 YOUSSEF HESHAM</span>
-      <span class="footer-text">AUTOMOTIVE CGI · PRODUCT VISUALIZATION · CONCEPT DESIGN</span>
     </div>
-  </section>
+  </footer>
 </div>
 <script src="script.js"></script>
 <script src="nav-glass.js"></script>
