@@ -91,7 +91,7 @@ html{scroll-behavior:smooth}
 .page{text-shadow:0 0 5px rgba(255,84,36,0.15)}
 .hero-title,.split-title,.section-label,.footer-back{text-shadow:0 0 0.02em rgba(255,206,176,0.3),0 0 0.07em rgba(255,96,44,0.26),0 0 0.17em rgba(255,62,22,0.12)}
 .nav,.inversion-title{text-shadow:none}
-html{color-scheme:dark;scrollbar-color:#5d744c #1a0d06}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark;scrollbar-color:#5d744c #1a0d06}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .logo{font-size:clamp(16px,1vw,24px)}
 .back-link{font-size:clamp(14px,0.9vw,22px)}
@@ -155,7 +155,10 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
   :root{--t1:13.6vw;--t2:9vw;--t3:7.2vw}
   .credits-grid{grid-template-columns:1fr;gap:2px}
   .credits-grid dd{margin-bottom:16px}
-  .footer-mail{font-size:clamp(17px,5.6vw,30px)}
+  .footer-mail{font-size:clamp(17px,5.4vw,30px)}
+  .footer-contact{flex-wrap:nowrap;gap:12px}
+  .copy-mail{min-width:48px;min-height:44px;padding:0 10px}
+  .split-title{font-size:6vw}
 }
 @media (max-width:480px){
   :root{--nav:72px}
