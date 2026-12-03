@@ -4,14 +4,14 @@
   if (!link || !pause) return;
   var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
   var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function tell(method, value) {
-    if (!frame || !frame.contentWindow) return;
+    if (!ready || !frame || !frame.contentWindow) return;
     var m = { method: method };
     if (value !== undefined) m.value = value;
     frame.contentWindow.postMessage(JSON.stringify(m), V);
   }
-  function load(muted) {
+  function load(muted, again) {
     if (frame) frame.remove();
     ready = false;
     frame = document.createElement("iframe");
@@ -20,7 +20,7 @@
     frame.allow = "autoplay; fullscreen; picture-in-picture";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0" +
-      (muted ? "&muted=1&loop=1&controls=0" : "");
+      (muted ? "&muted=1&loop=1&controls=0" + (again ? "" : "#t=11s") : "");
     if (muted) { frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); }
     hero.querySelector(".fill").appendChild(frame);
   }
@@ -36,16 +36,26 @@
     pause.hidden = true;
     if (held) hold(false);
     if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true);
+    load(true, true);
   }
-  function watch() {
+  function nudge(n) {
+    setTimeout(function () {
+      if (watching || held || hero.classList.contains("is-playing") || shown) return;
+      if (!seen || document.hidden) { nudge(n); return; }
+      if (n < 2) { tell("play"); nudge(n + 1); return; }
+      watch(true);
+    }, 1800);
+  }
+  function watch(quiet) {
     watching = true;
     clearTimeout(shown);
     pause.hidden = true;
     hero.classList.add("is-watching", "is-playing");
     load(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    frame.focus({ preventScroll: true });
+    if (!quiet) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      frame.focus({ preventScroll: true });
+    }
     setTimeout(function () {
       if (!watching || ready) return;
       calm = true;
@@ -63,6 +73,7 @@
       ready = true;
       ["timeupdate", "playProgress", "ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
       if (!seen && !watching) tell("pause");
+      if (!watching) nudge(0);
     }
     if ((d.event === "timeupdate" || d.event === "playProgress") && !watching && !hero.classList.contains("is-playing") && !shown) {
       shown = setTimeout(function () {
@@ -70,7 +81,7 @@
         if (watching) return;
         hero.classList.add("is-playing");
         pause.hidden = false;
-      }, 2600);
+      }, 60);
     }
     if ((d.event === "ended" || d.event === "finish") && watching) {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -81,7 +92,7 @@
   link.addEventListener("click", function (e) {
     if (link.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    watch();
+    watch(false);
   });
   pause.addEventListener("click", function () { hold(!held); });
   if ("IntersectionObserver" in window) {
@@ -92,8 +103,7 @@
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
   if (calm) return;
-  if (document.readyState === "complete") load(true);
-  else window.addEventListener("load", function () { if (!watching) load(true); });
+  load(true);
 })();
 function initNavState() {
   var links = Array.prototype.slice.call(document.querySelectorAll(".nav-links a[href^='#']"));
