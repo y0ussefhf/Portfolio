@@ -34,7 +34,7 @@
   var clump = field(Math.round(N / 2.6)), dyeR = field(Math.round(N / 4)), dyeB = field(Math.round(N / 4));
   for (var y = 0; y < N; y++) {
     for (var x = 0; x < N; x++) {
-      var v = 0.72 * gauss() + 0.55 * clump(x, y);
+      var v = 0.9 * gauss() + 0.3 * clump(x, y);
       var base = 128 + v * 46;
       var o = (y * N + x) * 4;
       d[o] = base + dyeR(x, y) * 7;
@@ -46,6 +46,51 @@
   ctx.putImageData(img, 0, 0);
   g.style.backgroundImage = "url(" + cv.toDataURL("image/png") + ")";
   g.style.backgroundSize = S + "px " + S + "px";
+  // Photos and film stay clean: the grain layer is masked with a hole wherever a
+  // photograph or video is visible (its box, minus any clip-path inset that hides
+  // part of it). Recomputed on each grain frame and as the page scrolls.
+  var MEDIA = ".hero-film .fill, .tile-gt002 .fill, .split-media .fill, .split-media > .tile-img, .concept-tile, .film, .inversion-tile";
+  var BOX = ".hero-film, .tile-gt002, .split-media, .concept-tile, .film, .inversion-tile";
+  var holes = [];
+  function insets(el) {
+    var c = getComputedStyle(el).clipPath || "";
+    var m = /^inset\(([^)]*)\)/.exec(c);
+    if (!m) return [0, 0, 0, 0];
+    var v = m[1].split(/\s+/).map(function (s) { return parseFloat(s) || 0; });
+    while (v.length < 4) v.push(v[v.length === 1 ? 0 : v.length - 2]);
+    return v;
+  }
+  function mask() {
+    var vh = window.innerHeight, vw = window.innerWidth;
+    holes = [];
+    Array.prototype.forEach.call(document.querySelectorAll(MEDIA), function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh || r.width < 2) return;
+      var i = insets(el), L = r.left + i[3], T = r.top + i[0], R = r.right - i[1], B = r.bottom - i[2];
+      var box = el.parentElement && el.parentElement.closest(BOX);
+      if (box) { var b = box.getBoundingClientRect(); L = Math.max(L, b.left); T = Math.max(T, b.top); R = Math.min(R, b.right); B = Math.min(B, b.bottom); }
+      L = Math.max(L, 0); T = Math.max(T, 0); R = Math.min(R, vw); B = Math.min(B, vh);
+      if (R - L > 1 && B - T > 1) holes.push([L, T, R, B]);
+    });
+    var gb = g.getBoundingClientRect(), W = Math.round(gb.width), H = Math.round(gb.height);
+    var d = "M0 0H" + W + "V" + H + "H0Z";
+    holes.forEach(function (h) {
+      var x = (h[0] - gb.left).toFixed(1), y = (h[1] - gb.top).toFixed(1);
+      d += "M" + x + " " + y + "h" + (h[2] - h[0]).toFixed(1) + "v" + (h[3] - h[1]).toFixed(1) + "h" + (h[0] - h[2]).toFixed(1) + "z";
+    });
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + H + "'><path fill-rule='evenodd' d='" + d + "'/></svg>";
+    var url = "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
+    g.style.webkitMaskImage = g.style.maskImage = url;
+  }
+  g.style.webkitMaskSize = g.style.maskSize = "100% 100%";
+  g.style.webkitMaskRepeat = g.style.maskRepeat = "no-repeat";
+  var queued = false;
+  function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; mask(); }); } }
+  window.addEventListener("scroll", soon, { passive: true });
+  window.addEventListener("resize", soon);
+  window.addEventListener("load", soon);
+  soon();
+
   if (calm || !window.requestAnimationFrame) return;
 
   g.classList.add("is-live");
@@ -58,10 +103,12 @@
   g.parentNode.insertBefore(dust, g.nextSibling);
   var nextDust = performance.now() + 2500;
   function speck() {
+    var px = Math.random() * window.innerWidth, py = Math.random() * window.innerHeight;
+    for (var k = 0; k < holes.length; k++) { var h = holes[k]; if (px > h[0] && px < h[2] && py > h[1] && py < h[3]) return; }
     var s = document.createElement("span"), fibre = Math.random() < 0.3;
     var w = fibre ? 18 + Math.random() * 40 : 2 + Math.random() * 4;
     var h = fibre ? 1 + Math.random() : w * (0.6 + Math.random() * 0.6);
-    s.style.cssText = "left:" + (Math.random() * 100) + "vw;top:" + (Math.random() * 100) + "vh;width:" + w + "px;height:" + h +
+    s.style.cssText = "left:" + px + "px;top:" + py + "px;width:" + w + "px;height:" + h +
       "px;border-radius:" + (fibre ? "1px" : "50%") + ";rotate:" + (Math.random() * 180) + "deg;background:" +
       (Math.random() < 0.6 ? "rgba(20,12,6,0.55)" : "rgba(255,240,220,0.35)");
     dust.appendChild(s);
@@ -74,6 +121,7 @@
       last = t;
       g.style.transform = "translate3d(" + (Math.random() * S | 0) + "px," + (Math.random() * S | 0) + "px,0)";
       g.style.opacity = (base * (0.88 + Math.random() * 0.24)).toFixed(3);
+      mask();
       if (t > nextDust) {
         speck();
         if (Math.random() < 0.35) speck();

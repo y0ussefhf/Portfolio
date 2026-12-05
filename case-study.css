@@ -340,3 +340,6 @@ body{font-family:'Outfit',sans-serif}
 @media (prefers-reduced-motion:reduce){.film-dust{display:none}}
 
 .grain{opacity:0.11}
+
+/* Grain is drawn sharp; no softening blur on the layer. */
+.grain{filter:none}
