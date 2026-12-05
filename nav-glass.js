@@ -29,8 +29,10 @@
       '<filter id="glassDisp" x="-25%" y="-100%" width="150%" height="300%" ' +
         'filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" ' +
         'color-interpolation-filters="sRGB">' +
-        '<feImage id="glassDispImg" result="dispMap" preserveAspectRatio="none" ' +
+        '<feImage id="glassDispImg" result="dispSrc" preserveAspectRatio="none" ' +
           'color-interpolation-filters="sRGB"/>' +
+        '<feColorMatrix in="dispSrc" type="matrix" result="dispMap" color-interpolation-filters="sRGB" ' +
+          'values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1 0  0 0 0 0 1"/>' +
         '<feDisplacementMap id="glassDispMap" in="SourceGraphic" in2="dispMap" scale="0" ' +
           'xChannelSelector="R" yChannelSelector="B" color-interpolation-filters="sRGB"/>' +
       '</filter>' +
@@ -66,10 +68,10 @@
       var v = Math.max(0, Math.min(255, DISP_MAP[y]));
       for (var x = 0; x < w; x++) {
         var o = (y * w + x) * 4;
-        img.data[o] = 128;
-        img.data[o + 1] = 255;
-        img.data[o + 2] = v;
-        img.data[o + 3] = 255;
+        img.data[o] = 0;
+        img.data[o + 1] = 0;
+        img.data[o + 2] = 0;
+        img.data[o + 3] = Math.max(1, v);
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -85,15 +87,16 @@
     var h = nav.getBoundingClientRect().height;
     var w = window.innerWidth;
     if (!h) return;
+    var k = window.devicePixelRatio || 1;
     if (dispReady) {
-      dispImg.setAttribute("x", (-0.25 * w).toFixed(1));
+      dispImg.setAttribute("x", (-0.25 * w * k).toFixed(1));
       dispImg.setAttribute("y", "0");
-      dispImg.setAttribute("width", (1.5 * w).toFixed(1));
-      dispImg.setAttribute("height", h.toFixed(1));
-      dispMapEl.setAttribute("scale", (cfg.dispScaleAt64 * h / 64).toFixed(2));
+      dispImg.setAttribute("width", (1.5 * w * k).toFixed(1));
+      dispImg.setAttribute("height", (h * k).toFixed(1));
+      dispMapEl.setAttribute("scale", (cfg.dispScaleAt64 * h / 64 * k).toFixed(2));
     }
     baseBlurEl.setAttribute("stdDeviation",
-      cfg.baseBlur.toFixed(2) + " " + cfg.baseBlur.toFixed(2));
+      (cfg.baseBlur * k).toFixed(2) + " " + (cfg.baseBlur * k).toFixed(2));
     stageBase.style.backdropFilter =
       stageBase.style.webkitBackdropFilter = "url(#glassBase)";
     for (var j = 1; j <= EDGE_LAYERS; j++) {
@@ -102,7 +105,7 @@
       var rIn = targetRadius(tIn), rOut = targetRadius(tOut);
       var inc = Math.sqrt(Math.max(0, rIn * rIn - rOut * rOut));
       var blurEl = document.getElementById("glassEdgeBlur" + (j - 1));
-      if (blurEl) blurEl.setAttribute("stdDeviation", inc.toFixed(3) + " 0");
+      if (blurEl) blurEl.setAttribute("stdDeviation", (inc * k).toFixed(3) + " 0");
       var a = tIn * cfg.edgeRegion, b = tOut * cfg.edgeRegion;
       if (b <= a) b = a + 0.01;
       var mask = "linear-gradient(to bottom," +
@@ -130,5 +133,11 @@
   };
   probe.src = mapURI;
   window.addEventListener("resize", layout);
+  (function watchRatio() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+    var on = function () { layout(); watchRatio(); };
+    if (mq.addEventListener) mq.addEventListener("change", on, { once: true });
+  })();
   layout();
 })();

@@ -23,7 +23,22 @@
 <link rel="apple-touch-icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<script>
+document.documentElement.classList.add("js");
+setTimeout(function () {
+  if (window.__revealsReady) return;
+  document.documentElement.classList.add("reveals-failed");
+  var els = document.querySelectorAll("[data-reveal]");
+  for (var i = 0; i < els.length; i++) {
+    els[i].style.opacity = "1";
+    els[i].style.transform = "none";
+    els[i].style.transition = "none";
+  }
+}, 1500);
+</script>
+<link rel="preconnect" href="https://player.vimeo.com">
+<link rel="preconnect" href="https://f.vimeocdn.com" crossorigin>
 <link rel="stylesheet" href="case-study.css">
 </head>
 <body>
@@ -49,60 +64,61 @@
     <span class="spacer"></span>
     <div class="nav-side">
       <a href="index.html#work" class="back-link">ALL WORK</a>
-      <a href="#contact" class="back-link">CONTACT</a>
+      <a href="index.html#contact" class="back-link">CONTACT</a>
     </div>
   </nav>
   <main>
   <header class="hero">
     <div id="film" class="film">
-      <img class="tile-img" src="uploads/gt002-hero.jpg" srcset="uploads/gt002-hero.jpg 1920w, uploads/gt002-hero-2880.jpg 2880w" sizes="100vw" alt="GT-002 concept car in silhouette against a red wall bearing the GT-002 wordmark" fetchpriority="high">
-      <a class="film-play" href="https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor"></path></svg>Play film, 47 seconds</a>
+      <img class="tile-img" src="uploads/gt002-key.jpg" alt="GT-002 concept car, green bodywork against a red glow" fetchpriority="high" decoding="async">
+      <a class="film-play" href="https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor"></path></svg><span class="sr-only">Play the film with sound, 47 seconds</span></a>
+      <button type="button" class="film-pause" aria-label="Pause the film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"></path></svg></button>
     </div>
     <div class="hero-foot">
-      <h1 class="hero-title">GT-002</h1>
-      <div class="hero-credit"><span class="title-line">DIRECTION, CGI, EDIT</span> YOUSSEF HESHAM
+      <h1 class="hero-title" data-reveal>GT-002</h1>
+      <div class="hero-credit" data-reveal style="--d:80ms"><span class="title-line">DIRECTION, CGI, EDIT</span> YOUSSEF HESHAM
         <a class="title-line hero-out" href="https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI" target="_blank" rel="noopener noreferrer">On Behance<span class="sr-only"> (opens in a new tab)</span></a></div>
     </div>
   </header>
   <section class="premise">
-    <div class="premise-body">
+    <div class="premise-body" data-reveal>
       <p class="premise-lead">An original automotive concept film, made against the grain of sterile digital design.</p>
       <p class="case-copy">Designed, modeled, lit, animated and directed solo.</p>
     </div>
   </section>
   <section class="split">
-    <div class="split-media">
-      <img class="tile-img" src="uploads/gt002-key.jpg" alt="GT-002 concept car head on, green bodywork against a red glow" loading="lazy" decoding="async">
+    <div class="split-media split-media-left" data-reveal="fade">
+      <img class="tile-img" src="uploads/gt002-intro.jpg" alt="GT-002 concept car head on, green paint against a red background" loading="lazy" decoding="async">
       <div class="split-shade"></div>
     </div>
-    <div class="split-copy">
+    <div class="split-copy" data-reveal>
       <h2 class="split-title"><span class="title-line">GREEN AGAINST RED.</span> RED AGAINST GREEN.</h2>
       <p class="case-copy">The film opens with a green car on red and ends with a red car on green. Same car, both times.</p>
     </div>
   </section>
   <section class="split split-reverse">
-    <div class="split-media">
+    <div class="split-media" data-reveal="fade">
       <img class="tile-img" src="uploads/gt002-tactility.jpg" alt="Helmeted figure standing before the car in a hazy, sunlit garage" loading="lazy" decoding="async">
       <div class="split-shade"></div>
     </div>
-    <div class="split-copy">
+    <div class="split-copy" data-reveal>
       <h2 class="split-title">DIRT, SMOKE, GRAIN</h2>
       <p class="case-copy">Smudges and scratches. Dust and dirt on the ground and the body. Debris and smoke through the drift. Film grain, halation, real lens presets, real bokeh, long focal lengths. A human figure in frame.</p>
     </div>
   </section>
   <section class="inversion">
-    <div class="inversion-head">
+    <div class="inversion-head" data-reveal>
       <h2 class="inversion-title">OUT ON THE ROAD</h2>
       <p class="case-copy">Same geometry, now on a woodland road in daylight, with dirt on the body.</p>
     </div>
     <div class="inversion-grid">
-      <div class="inversion-tile"><img class="tile-img" src="uploads/gt002-real-1.jpg" alt="GT-002 in red, on a woodland road at golden hour" loading="lazy" decoding="async"></div>
-      <div class="inversion-tile"><img class="tile-img" src="uploads/gt002-real-2.jpg" alt="GT-002 in red, side view against green woodland" loading="lazy" decoding="async"></div>
+      <div class="inversion-tile" data-reveal style="--d:0ms"><img class="tile-img" src="uploads/gt002-real-1.jpg" alt="GT-002 in red, on a woodland road at golden hour" loading="lazy" decoding="async"></div>
+      <div class="inversion-tile" data-reveal style="--d:110ms"><img class="tile-img" src="uploads/gt002-real-2.jpg" alt="GT-002 in red, side view against green woodland" loading="lazy" decoding="async"></div>
     </div>
   </section>
   <section class="credits">
-    <h2 class="section-label">CREDITS</h2>
-    <dl class="credits-grid">
+    <h2 class="section-label" data-reveal>CREDITS</h2>
+    <dl class="credits-grid" data-reveal style="--d:80ms">
       <dt>ROLE</dt><dd>Design, direction, CGI and edit by Youssef Hesham</dd>
       <dt>TYPE</dt><dd>Original automotive concept film, 47 seconds</dd>
       <dt>YEAR</dt><dd>March 2026</dd>
@@ -112,59 +128,12 @@
     </dl>
   </section>
   </main>
-  <footer id="contact" class="footer">
-    <h2 class="section-label">GET IN TOUCH</h2>
-    <p class="footer-line">For projects and roles. CV on request.</p>
-    <div class="footer-contact">
-      <a href="mailto:youssof.hesham@gmail.com" class="footer-mail">youssof.hesham@gmail.com</a>
-      <a href="mailto:youssof.hesham@gmail.com" class="copy-mail" data-copy="youssof.hesham@gmail.com" aria-label="Email Youssef"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h20v14H2z"></path><path d="m2.500 6 9.500 7.500L21.500 6"></path></svg></a>
-      <span class="sr-only" role="status" aria-live="polite"></span>
-    </div>
-    <a href="index.html#work" class="footer-back">ALL WORK <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 12h17M13 5l7 7-7 7"></path></svg></a>
+  <footer class="footer">
+    <a href="index.html#work" class="footer-back" data-reveal>ALL WORK <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 12h17M13 5l7 7-7 7"></path></svg></a>
   </footer>
 </div>
 <script src="nav-glass.js"></script>
-<script>
-(function () {
-  var box = document.getElementById("film"), play = box && box.querySelector(".film-play");
-  if (!play) return;
-  function load() {
-    var f = document.createElement("iframe");
-    f.src = "https://player.vimeo.com/video/1173690525?title=0&byline=0&portrait=0&badge=0&autopause=0&app_id=58479&autoplay=1";
-    f.title = "GT-002, original automotive concept film";
-    f.allow = "autoplay; fullscreen; picture-in-picture";
-    f.referrerPolicy = "strict-origin-when-cross-origin";
-    play.remove();
-    box.appendChild(f);
-    f.focus();
-    function hear(e) {
-      if (e.origin !== "https://player.vimeo.com" || e.source !== f.contentWindow) return;
-      var d = e.data;
-      try { if (typeof d === "string") d = JSON.parse(d); } catch (x) { return; }
-      if (d.event === "ready") f.contentWindow.postMessage('{"method":"addEventListener","value":"ended"}', "https://player.vimeo.com");
-      if (d.event === "ended" || d.event === "finish") {
-        window.removeEventListener("message", hear);
-        if (document.fullscreenElement) document.exitFullscreen();
-        f.remove();
-        box.appendChild(play);
-      }
-    }
-    window.addEventListener("message", hear);
-  }
-  play.addEventListener("click", function (e) { e.preventDefault(); load(); });
-})();
-(function () {
-  var b = document.querySelector(".copy-mail");
-  if (!b || !navigator.clipboard) return;
-  var say = b.parentNode.querySelector("[role=status]"), icon = b.innerHTML, t = 0;
-  b.addEventListener("click", function () {
-    navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
-      b.textContent = "Copied"; say.textContent = "Email address copied";
-      clearTimeout(t);
-      t = setTimeout(function () { b.innerHTML = icon; say.textContent = ""; }, 2400);
-    }, function () {});
-  });
-})();
-</script>
+<script src="case-study.js"></script>
+<script src="grain.js"></script>
 </body>
 </html>

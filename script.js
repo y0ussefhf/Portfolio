@@ -270,38 +270,36 @@ window.__revealsReady = true;
     word.textContent = text;
     return word.getBoundingClientRect().width;
   }
-  function count(wide, last) {
+  function count(sizes) {
     var i = 0;
     (function next() {
       if (i === words.length - 1) return;
       setTimeout(function () {
         i += 1;
-        var end = i === words.length - 1;
+        var end = i === words.length - 1, d = end ? 600 : 200;
         word.textContent = words[i];
+        word.style.width = sizes[i] + "px";
+        word.animate([{ width: sizes[i - 1] + "px" }, { width: sizes[i] + "px" }], { duration: d, easing: ease });
         word.animate(
           [{ transform: "translateX(-0.35em)", opacity: 0 }, { transform: "none", opacity: 1 }],
-          { duration: end ? 600 : 200, easing: ease }
+          { duration: d, easing: ease }
         );
-        if (end) {
-          word.style.width = "";
-          word.animate([{ width: wide + "px" }, { width: last + "px" }], { duration: 600, easing: ease });
-        }
+        if (end) setTimeout(function () { word.style.width = ""; }, d);
         next();
       }, holds[i]);
     })();
   }
   function arm() {
     var started = false;
-    var last = width("EIGHT");
-    var wide = Math.max.apply(null, words.map(width));
-    word.style.width = wide + "px";
+    var sizes = words.map(width);
+    word.style.width = sizes[0] + "px";
     word.textContent = words[0];
     function ready() {
       var r = head.getBoundingClientRect();
       if (started || r.bottom > window.innerHeight * 0.68) return;
       started = true;
       window.removeEventListener("scroll", ready);
-      count(wide, last);
+      count(sizes);
     }
     window.addEventListener("scroll", ready, { passive: true });
     ready();
@@ -309,7 +307,7 @@ window.__revealsReady = true;
       if (started) return;
       window.removeEventListener("scroll", ready);
       started = true;
-      count(wide, last);
+      count(sizes);
     }, 1600);
   }
   if (head.classList.contains("is-in")) return;
@@ -402,14 +400,16 @@ window.__revealsReady = true;
   window.addEventListener("blur", function () { set(null); });
 })();
 (function () {
-  var b = document.querySelector(".copy-mail");
-  if (!b || !navigator.clipboard) return;
-  var say = b.parentNode.querySelector("[role=status]"), icon = b.innerHTML, t = 0;
-  b.addEventListener("click", function () {
-    navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () {
-      b.textContent = "Copied"; say.textContent = "Email address copied";
+  var a = document.querySelector(".contact-mailto");
+  if (!a || !navigator.clipboard) return;
+  var say = a.parentNode.querySelector("[role=status]");
+  var addr = a.getAttribute("href").replace("mailto:", ""), t = 0;
+  a.addEventListener("click", function () {
+    navigator.clipboard.writeText(addr).then(function () {
+      a.classList.add("is-copied");
+      if (say) say.textContent = "Email address copied";
       clearTimeout(t);
-      t = setTimeout(function () { b.innerHTML = icon; say.textContent = ""; }, 2400);
+      t = setTimeout(function () { a.classList.remove("is-copied"); if (say) say.textContent = ""; }, 2400);
     }, function () {});
   });
 })();
