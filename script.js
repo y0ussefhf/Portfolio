@@ -1,6 +1,7 @@
 (function () {
   var hero = document.querySelector(".hero-film");
   var link = hero && hero.querySelector(".hero-link"), pause = hero && hero.querySelector(".hero-pause");
+  var closeBtn = hero && hero.querySelector(".hero-close");
   if (!link || !pause) return;
   var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
   var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
@@ -34,6 +35,7 @@
     watching = false;
     hero.classList.remove("is-watching", "is-playing");
     pause.hidden = true;
+    if (closeBtn) closeBtn.hidden = true;
     if (held) hold(false);
     if (calm) { if (frame) frame.remove(); frame = null; return; }
     load(true, true);
@@ -51,10 +53,11 @@
     clearTimeout(shown);
     pause.hidden = true;
     hero.classList.add("is-watching", "is-playing");
+    if (closeBtn) closeBtn.hidden = false;
     load(false);
     if (!quiet) {
       window.scrollTo({ top: 0, behavior: "smooth" });
-      frame.focus({ preventScroll: true });
+      (closeBtn || frame).focus({ preventScroll: true });
     }
     setTimeout(function () {
       if (!watching || ready) return;
@@ -95,6 +98,14 @@
     watch(false);
   });
   pause.addEventListener("click", function () { hold(!held); });
+  function leave() {
+    if (!watching) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    ambient();
+    link.focus({ preventScroll: true });
+  }
+  if (closeBtn) closeBtn.addEventListener("click", leave);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") leave(); });
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (en) {
       seen = en[0].intersectionRatio > 0.15;
@@ -103,6 +114,8 @@
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
   if (calm) return;
+  var net = navigator.connection;
+  if (net && /(^|-)2g$/.test(net.effectiveType || "")) return;
   load(true);
 })();
 function initNavState() {
@@ -261,55 +274,81 @@ window.__revealsReady = true;
 (function () {
   var head = document.querySelector(".about-heading");
   var word = head && head.querySelector(".count");
-  if (!word || !word.animate || !("MutationObserver" in window)) return;
+  if (!word || !window.requestAnimationFrame || !("MutationObserver" in window)) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var words = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
-  var holds = [700, 230, 240, 255, 275, 305, 360];
-  var ease = "cubic-bezier(0.16,1,0.3,1)";
-  function width(text) {
-    word.textContent = text;
-    return word.getBoundingClientRect().width;
-  }
-  function count(sizes) {
-    var i = 0;
-    (function next() {
-      if (i === words.length - 1) return;
-      setTimeout(function () {
-        i += 1;
-        var end = i === words.length - 1, d = end ? 600 : 200;
-        word.textContent = words[i];
-        word.style.width = sizes[i] + "px";
-        word.animate([{ width: sizes[i - 1] + "px" }, { width: sizes[i] + "px" }], { duration: d, easing: ease });
-        word.animate(
-          [{ transform: "translateX(-0.35em)", opacity: 0 }, { transform: "none", opacity: 1 }],
-          { duration: d, easing: ease }
-        );
-        if (end) setTimeout(function () { word.style.width = ""; }, d);
-        next();
-      }, holds[i]);
-    })();
+  var WORDS = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
+  var D = 1200;
+  var mb = document.querySelector("#count-mblur feGaussianBlur");
+  var running = false;
+  function widthOf(text) { word.textContent = text; return word.getBoundingClientRect().width; }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function roll(list, fromWidth) {
+    running = true;
+    var held = word.style.width;
+    word.style.width = "";
+    var sizes = list.map(widthOf);
+    word.style.width = held;
+    word.textContent = "EIGHT";
+    var H = word.getBoundingClientRect().height;
+    var reel = document.createElement("span");
+    reel.className = "count-reel";
+    reel.setAttribute("aria-hidden", "true");
+    list.forEach(function (w) {
+      var s = document.createElement("span");
+      s.textContent = w;
+      s.style.height = H + "px";
+      reel.appendChild(s);
+    });
+    word.classList.add("is-reeling");
+    word.style.opacity = "";
+    word.appendChild(reel);
+    var fs = parseFloat(getComputedStyle(word).fontSize), maxBlur = fs * 0.34;
+    var steps = list.length - 1, vmax = 1.5 * steps / D, t0 = 0, last = 0, lastP = 0;
+    function frame(now) {
+      if (!t0) { t0 = last = now; }
+      var t = Math.min(1, (now - t0) / D), p = ease(t) * steps;
+      var v = now > last ? Math.abs(p - lastP) / (now - last) : 0;
+      last = now; lastP = p;
+      reel.style.transform = "translateY(" + (-p * H).toFixed(2) + "px)";
+      var a = Math.floor(p), b = Math.min(steps, a + 1), f = p - a;
+      var w = sizes[a] + (sizes[b] - sizes[a]) * f;
+      var grow = Math.min(1, (now - t0) / 380);
+      word.style.width = (fromWidth + (w - fromWidth) * (1 - Math.pow(1 - grow, 3))).toFixed(1) + "px";
+      var px = Math.min(maxBlur, (v / vmax) * maxBlur);
+      if (mb && px > 0.4) { mb.setAttribute("stdDeviation", "0 " + px.toFixed(1)); reel.classList.add("is-blurred"); }
+      else reel.classList.remove("is-blurred");
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      reel.remove();
+      word.classList.remove("is-reeling");
+      word.style.width = "";
+      word.textContent = "EIGHT";
+      running = false;
+    }
+    requestAnimationFrame(frame);
   }
   function arm() {
     var started = false;
-    var sizes = words.map(width);
-    word.style.width = sizes[0] + "px";
-    word.textContent = words[0];
-    function ready() {
-      var r = head.getBoundingClientRect();
-      if (started || r.bottom > window.innerHeight * 0.68) return;
+    word.style.width = "0px";
+    word.style.opacity = "0";
+    function go() {
+      if (started) return;
       started = true;
       window.removeEventListener("scroll", ready);
-      count(sizes);
+      roll(WORDS, 0);
+    }
+    function ready() {
+      if (head.getBoundingClientRect().bottom <= window.innerHeight * 0.68) go();
     }
     window.addEventListener("scroll", ready, { passive: true });
-    ready();
     setTimeout(function () {
-      if (started) return;
-      window.removeEventListener("scroll", ready);
-      started = true;
-      count(sizes);
-    }, 1600);
+      var r = head.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) go();
+    }, 2500);
   }
+  word.addEventListener("click", function () {
+    if (running) return;
+    roll(["EIGHT"].concat(WORDS), word.getBoundingClientRect().width);
+  });
   if (head.classList.contains("is-in")) return;
   var seen = new MutationObserver(function () {
     if (!head.classList.contains("is-in")) return;
@@ -400,17 +439,23 @@ window.__revealsReady = true;
   window.addEventListener("blur", function () { set(null); });
 })();
 (function () {
-  var a = document.querySelector(".contact-mailto");
-  if (!a || !navigator.clipboard) return;
-  var say = a.parentNode.querySelector("[role=status]");
-  var addr = a.getAttribute("href").replace("mailto:", ""), t = 0;
-  a.addEventListener("click", function () {
-    navigator.clipboard.writeText(addr).then(function () {
-      a.classList.add("is-copied");
-      if (say) say.textContent = "Email address copied";
+  var links = document.querySelectorAll(".contact-mailto, .intro-mail");
+  if (!links.length) return;
+  var say = document.querySelector(".contact-links [role=status]");
+  Array.prototype.forEach.call(links, function (a) {
+    var addr = a.getAttribute("href").replace("mailto:", ""), t = 0;
+    function note(cls, msg) {
+      a.classList.remove("is-copied", "is-failed");
+      a.classList.add(cls);
+      if (say) say.textContent = msg;
       clearTimeout(t);
-      t = setTimeout(function () { a.classList.remove("is-copied"); if (say) say.textContent = ""; }, 2400);
-    }, function () {});
+      t = setTimeout(function () { a.classList.remove(cls); if (say) say.textContent = ""; }, 3200);
+    }
+    a.addEventListener("click", function () {
+      if (!navigator.clipboard) { note("is-failed", "Email " + addr); return; }
+      navigator.clipboard.writeText(addr).then(function () { note("is-copied", "Email address copied"); },
+        function () { note("is-failed", "Email " + addr); });
+    });
   });
 })();
 (function () {
