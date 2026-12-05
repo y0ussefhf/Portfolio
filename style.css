@@ -629,7 +629,7 @@ html{scroll-behavior:smooth}
    the concept strips push the edge they share, and the archive, the contact rows and the one button fill
    from the left. */
 @property --ripple{syntax:'<length>';inherits:false;initial-value:0px}
-:root{--lag:0.05s;--edge:clamp(60px,9vw,260px);--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
+:root{--lag:0.05s;--follow:0.8s linear(0,0.03 2%,0.102 4%,0.192 6%,0.287 8%,0.378 10%,0.501 13%,0.604 16%,0.712 20%,0.806 25%,0.87 30%,0.92 36%,0.956 43%,0.976 50%,0.991 60%,0.998 70%,1 80%);--edge:clamp(60px,9vw,260px);--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
 /* The archive runs edge to edge between the name and the work. It is the one painted
    thing at rest up here, and it answers a touch by filling cream. */
 .work{padding-top:0}
@@ -676,18 +676,14 @@ html{scroll-behavior:smooth}
   /* The copy and the glow travel with the edge, so the whole row moves as one.
      translate, not transform: the reveal owns transform on the copy. */
   .split-copy{position:relative;z-index:1}
-  .js .split-copy[data-reveal]{transition:filter var(--ease),translate var(--ease) var(--lag),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .js .split-copy[data-reveal]{transition:filter var(--ease),translate var(--follow),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
   .split::before{transition:translate var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
   .split-right .split-copy,.split-right::before{translate:var(--edge) 0}
   :is(.split-left,.split-daftpunk) .split-copy,:is(.split-left,.split-daftpunk)::before{translate:calc(-1 * var(--edge)) 0}
   .split:is(.is-hot,:has(:focus-visible)) .split-copy,.split:is(.is-hot,:has(:focus-visible))::before{translate:0 0}
-  /* Whoever is in the way goes first. Sliding in, the copy clears out and the
-     photograph follows; sliding off, the photograph leaves and the copy follows
-     (the --lag on .split-copy above is the sliding-off one). Same curve both
-     ways, so the leader stays ahead and the two never cross. */
-  .js .split:is(.is-hot,:has(:focus-visible)) .split-copy[data-reveal]{transition-delay:0s}
-  .split:is(.is-hot,:has(:focus-visible)) :is(.fill,.split-media-shade,.tile-img){transition-delay:var(--lag)}
-  .split:is(.is-hot,:has(:focus-visible))::before{transition-delay:var(--lag),0s}
+  /* The photograph leads and the copy follows, both ways. --follow is the
+     photograph's own curve run through a 30ms damper, so the copy trails it
+     softly instead of waiting a fixed beat. */
   /* Colour spillover. On hover the photograph's light, lifted and saturated,
      bounces out of its edge onto the black. Kept low enough that the coloured
      titles still read in it. The clip-path keeps it inside the row vertically, so
@@ -735,7 +731,7 @@ html{scroll-behavior:smooth}
   /* Where the open edge is on the arrow's side, the arrow rides it. */
   :is(.split-left,.split-daftpunk) .tile-arrow{translate:calc(-1 * var(--edge)) 0;
     transition:translate var(--ease),opacity var(--ease),color var(--ease),border-color var(--ease),background-color var(--ease)}
-  :is(.split-left,.split-daftpunk):is(.is-hot,:has(:focus-visible)) .tile-arrow{translate:0 0;transition-delay:var(--lag),0s,0s,0s,0s}
+  :is(.split-left,.split-daftpunk):is(.is-hot,:has(:focus-visible)) .tile-arrow{translate:0 0}
   /* GT-002 is the one full-bleed frame: it has no edge to slide, so it holds
      still and only takes part in the spotlight. */
   .tile-gt002{transition:filter var(--ease)}
@@ -823,7 +819,7 @@ html{scroll-behavior:smooth}
 /* The rule belongs to the row, so it runs over the mail icon too. */
 .contact-mail{border-top:var(--rule)}
 .contact-mail .contact-link{border-top:0}
-.copy-mail{flex:none;align-self:center;min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Archivo,sans-serif;letter-spacing:-0.01em;color:var(--ink);background:none;border:1px solid rgba(237,223,201,0.45);cursor:pointer}
+.copy-mail{flex:none;align-self:center;min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Outfit,sans-serif;letter-spacing:-0.01em;color:var(--ink);background:none;border:1px solid rgba(237,223,201,0.45);cursor:pointer}
 .copy-mail[hidden]{display:none}
 .copy-mail:hover{background:var(--brand);border-color:var(--mark)}
 .contact-link{align-items:center}
@@ -1000,4 +996,326 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .concepts-grid{flex-wrap:nowrap}
   .concept-tile{flex:1 1 0;min-width:0;height:30vw}
   .concept-label{left:14px;font-size:3.5vw;white-space:nowrap}
+}
+
+/* --- Hierarchy pass, 5 Dec 2026 ----------------------------------------------
+   GT-002 is the film at the top, so it is named once, in a strip under it, and
+   not shown again. Section titles are labels (t4), always under the project
+   names (t2, t3b); the archive follows the work. */
+.work-heading,.concepts-title,.about-heading,.experience-title,.contact-title{font-size:var(--t4);line-height:0.94}
+.archive-title,.archive-cta{font-size:var(--t4)}
+.archive-band{padding-block:clamp(20px,2vw,52px)}
+.archive{border-top:var(--rule)}
+.contact-mail{font-size:var(--lead)}
+#work{scroll-margin-top:calc(var(--nav) - var(--space)*0.75 + var(--off)*0.6)}
+@media (max-width:768px){
+  .split-left .split-title{font-size:6vw}
+}
+/* Work titles are never labels. Daft Punk joins the client names (its photo, a third
+   wide, keeps it under them); the concepts group and the archive sit one step down,
+   because their long names read bigger at the same size. */
+.split-daftpunk .split-title{font-size:var(--t2);line-height:0.88}
+.concepts-title,.archive-title,.archive-cta{font-size:var(--t3)}
+@media (max-width:768px){.split-daftpunk .split-title{font-size:6vw}}
+
+/* --- Sections and projects, 5 Dec 2026 ----------------------------------------
+   Three titled groups of work, each a big title (t2) with its projects one step
+   under it (t3): SELECTED WORK (ASTON, ORIGINS), AUTOMOTIVE CONCEPTS, CHARACTERS.
+   GET IN TOUCH is a big title too. */
+.work-heading,.concepts-title,.contact-title{font-size:var(--t2);line-height:0.88}
+.split-title,.split-daftpunk .split-title{font-size:var(--t3);line-height:0.94}
+.concepts-characters{padding-bottom:0}
+/* A row leaves for Behance: the Behance mark says so. */
+.split-cta{font-size:var(--lead)}
+.split-cta svg{display:block;width:1.15em;height:1.15em}
+@media (max-width:768px){
+  .split-title,.split-left .split-title,.split-daftpunk .split-title{font-size:5.4vw}
+  .split-cta{font-size:20px}
+}
+/* Each group opens the same way: a rule, then room, then its title. */
+.concepts{padding-bottom:0}
+
+/* --- The reel up top, GT-002 back in the work, 5 Dec 2026 ---------------------
+   The film at the top is the showreel. GT-002 leads SELECTED WORK as its full-bleed
+   frame, titled one step under the group like every project. */
+.tile-gt002-title{font-size:var(--t3);line-height:0.94}
+@media (min-width:769px){
+  :root{--head:calc(var(--off)*0.8 + var(--t2)*0.88 + var(--off)*0.8)}
+  .tile-gt002-links{margin-bottom:calc(var(--t3)*0.056)}
+}
+/* GET IN TOUCH closes the page at the size the name opens it, with room of its own. */
+.contact{padding-top:calc(var(--space)*2)}
+.contact-title{font-size:var(--t1b);line-height:0.88}
+@media (min-width:769px){.contact-mail{font-size:var(--t3)}}
+@media (min-width:961px){
+  /* A t3 title needs less studio floor than the old t1 one. */
+  .tile-gt002{--panel:calc(max(150px,9vw) + 20px + var(--foot))}
+  #work{scroll-margin-top:calc(var(--nav) - var(--space)*0.75)}
+}
+/* Project names get their own step, between the group titles (t2) and t3. */
+:root{--t2b:clamp(30px,3.7vw,106px)}
+.split-title,.split-daftpunk .split-title,.tile-gt002-title{font-size:var(--t2b);line-height:0.9}
+@media (min-width:769px){.tile-gt002-links{margin-bottom:calc(var(--t2b)*0.056)}}
+@media (max-width:768px){.split-title,.split-left .split-title,.split-daftpunk .split-title{font-size:6.4vw}}
+/* GT-002 reads like the other projects: name over its line on the left, the two
+   buttons on the right, standing on the line's last row. */
+@media (min-width:769px){
+  .tile-gt002-copy{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(12px,1vw,26px) var(--gut)}
+  .tile-gt002-title{grid-column:1;grid-row:1;align-self:end}
+  .tile-gt002-desc{grid-column:1;grid-row:2;justify-self:start;width:auto;max-width:56ch;margin-bottom:-0.25em}
+  .tile-gt002-links{grid-column:2;grid-row:1/3;align-self:end;justify-self:end;width:auto;max-width:none;margin:0;flex-direction:row;align-items:center}
+  .tile-gt002-links .link-watch-film{padding:18px 0 18px 1.1em}
+}
+@media (min-width:769px) and (max-width:1100px){
+  .tile-gt002{--panel:calc(260px + var(--foot))}
+  .tile-gt002-copy{grid-template-columns:minmax(0,1fr)}
+  .tile-gt002-links{grid-column:1;grid-row:3;justify-self:start}
+}
+@media (min-width:769px){.tile-gt002-desc{max-width:none}}
+@media (min-width:769px) and (max-width:1100px){.tile-gt002{--panel:calc(210px + var(--foot))}}
+
+/* --- Giant titles, two faces, 5 Dec 2026 --------------------------------------
+   Archivo, wide and black, is for titles only; everything read is Outfit.
+   The ladder is scaled up but keeps its order: name and GET IN TOUCH (t1b) >
+   group titles (t2) > project names (t2b) > the archive, concept names (t3, t3b)
+   > labels (t4). */
+body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
+:is(h1,h2,h3,.logo,.contact-title,.cl-what,.count,.footer-back,.section-label){font-family:'Archivo',sans-serif}
+.cl-what,.creditlist-edu .cl-what{font-weight:800;font-variation-settings:'wdth' 125;letter-spacing:-0.035em}
+:root{--t2:clamp(40px,6.2vw,180px);--t2b:clamp(34px,4.6vw,132px);--t3:clamp(26px,3.4vw,96px);--t3b:clamp(21px,2.8vw,80px);--t4:clamp(20px,2.2vw,62px)}
+@media (max-width:768px){:root{--t2:10vw;--t3:7vw;--t3b:6vw;--t4:5vw}}
+/* About opens like the other sections: its title runs the full row. */
+.about-heading{font-size:var(--t2);line-height:0.88}
+@media (min-width:769px){
+  .about-heading{grid-column:1/-1;grid-row:auto;margin-bottom:clamp(8px,1vw,30px)}
+  .experience-title{font-size:var(--t3b)}
+  .tile-gt002{--panel:calc(max(170px,10.6vw) + 20px + var(--foot))}
+}
+/* The archive is the first thing in the work again, under the name. */
+.archive{border-top:0}
+@media (min-width:769px){.about-heading{margin-bottom:clamp(20px,2.4vw,68px)}}
+/* With the bigger SELECTED WORK above it, the frame gives up a little red sky on
+   very wide screens so WORK still lands with the buttons on screen. */
+@media (min-width:1600px){
+  .tile-gt002{height:max(calc(26vw + var(--panel)),min(calc(100svh - var(--nav) - var(--head)),calc(45vw + var(--panel))))}
+}
+@media (max-width:768px){:root{--t2:9vw}}
+
+/* --- Desktop scale, 5 Dec 2026 ------------------------------------------------
+   Sizes no longer track the window one to one: they grow gently with it and stop,
+   so a wide screen gains room, not bigger everything. Same ladder, same order.
+                    1440px   2400px
+     t1b name        76       107
+     t2  groups      63        88
+     t2b projects    47        66
+     t3              35        47
+     t3b             28        38
+     t4              22        29
+     lead            20        24
+     body            16        18.5   */
+@media (min-width:769px){
+  :root{
+    --t1b:clamp(56px,calc(3.2vw + 30px),130px);
+    --t2:clamp(46px,calc(2.6vw + 26px),104px);
+    --t2b:clamp(36px,calc(1.9vw + 20px),76px);
+    --t3:clamp(28px,calc(1.3vw + 16px),56px);
+    --t3b:clamp(22px,calc(1vw + 14px),46px);
+    --t4:clamp(19px,calc(0.7vw + 12px),34px);
+    --lead:clamp(18px,calc(0.45vw + 13px),26px);
+    --body:clamp(15px,calc(0.25vw + 12.5px),20px);
+    --small:clamp(13px,calc(0.2vw + 11px),16px);
+    --gut:clamp(24px,3.2vw,88px);
+    --off:clamp(18px,1.6vw,44px);
+    --space:clamp(48px,calc(2.4vw + 30px),112px);
+    --nav:calc(40px + clamp(19px,calc(0.35vw + 14px),24px))
+  }
+  .logo{font-size:clamp(14px,calc(0.35vw + 10px),19px)}
+  .nav-links{font-size:clamp(13px,calc(0.3vw + 9.5px),17px)}
+  .intro-tag{font-size:clamp(17px,calc(0.8vw + 8px),30px)}
+  .tile-gt002{--panel:calc(max(150px,calc(5vw + 80px)) + 20px + var(--foot))}
+}
+
+/* Live grain (grain.js): one tile of spare noise on every side to move into. */
+.grain.is-live{inset:-240px;will-change:transform}
+/* The archive steps back: a plain row at rest, moss only as the hover fill. */
+.archive-band{background:var(--paint) 0 0/0 100% no-repeat;border-bottom:var(--rule);padding-block:clamp(16px,1.4vw,36px)}
+.archive-band:is(.is-hot,:focus-visible){background-size:100% 100%}
+.archive-title,.archive-cta{font-size:var(--t4)}
+.archive-band:is(.is-hot,:focus-visible) :is(.archive-title,.archive-desc,.archive-cta){color:var(--ink)}
+.archive-band .archive-cta{color:var(--mark)}
+
+/* --- Archive beside the name, 5 Dec 2026 --------------------------------------
+   The archive is a button on the name's line; the work starts with SELECTED WORK. */
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--gut);align-items:end}
+.intro > :not(.intro-name,.archive-btn){grid-column:1/-1}
+.archive-btn{align-self:center;display:inline-flex;align-items:center;gap:0.5em;white-space:nowrap;padding:0.95em 1.3em;
+  font-size:var(--body);font-weight:600;letter-spacing:0.01em;text-transform:uppercase;color:var(--ink);
+  border:1px solid rgba(237,223,201,0.45);background:var(--paint) 0 0/0 100% no-repeat;transition:background-size var(--ease),border-color var(--ease)}
+.archive-btn:is(:hover,:focus-visible){background-size:100% 100%;border-color:var(--mark)}
+.archive-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.archive-btn{transition:none}}
+.work-heading{border-top:0}
+@media (max-width:768px){
+  .intro{grid-template-columns:1fr}
+  .archive-btn{grid-row:4;justify-self:start;margin-top:22px}
+}
+
+/* --- Tools, 5 Dec 2026 ----------------------------------------------------------
+   Laid out like Experience: the title on the left, one ruled row per group, the
+   programs as icons in a line, and a small note under a row when it needs one. */
+.icon-higgsfield{mask-image:url(./icons/higgsfield.png);-webkit-mask-image:url(./icons/higgsfield.png)}
+.icon-magnific{mask-image:url(./icons/magnific.svg);-webkit-mask-image:url(./icons/magnific.svg)}
+.icon-firefly{mask-image:url(./icons/adobefirefly.svg);-webkit-mask-image:url(./icons/adobefirefly.svg)}
+.icon-elevenlabs{mask-image:url(./icons/elevenlabs.svg);-webkit-mask-image:url(./icons/elevenlabs.svg)}
+.tools-title{font-size:var(--t3b);font-weight:900;font-variation-settings:'wdth' 125;letter-spacing:-0.035em;line-height:0.94;text-transform:uppercase;color:var(--ink);-webkit-text-stroke:0.018em currentColor;text-shadow:var(--halo)}
+.toollist{list-style:none;margin:0;padding:0;border-bottom:var(--rule)}
+.toollist li{border-top:var(--rule);padding:16px 0}
+.tl-cat{display:block;font-size:var(--small);color:var(--soft)}
+.tl-items{display:flex;flex-wrap:wrap;gap:10px clamp(20px,2vw,44px);font-size:var(--body);color:var(--ink)}
+.tl-item{display:inline-flex;align-items:center;gap:0.55em;line-height:1.2}
+.tl-item .icon{width:1.15em;height:1.15em;background:var(--ink)}
+.tl-note{display:block;margin-top:8px;font-size:var(--small);line-height:1.45;color:var(--soft)}
+@media (min-width:769px){
+  .tools{grid-column:1/-1;display:grid;grid-template-columns:calc((100% + 2*var(--gut))/3 - var(--gut)) minmax(0,1fr);gap:0 var(--off);margin-top:clamp(28px,3.4vw,90px)}
+  .tools-title{padding-top:16px}
+  .toollist li{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:0 var(--off);align-items:baseline}
+  .tl-cat{padding-top:0.15em}
+  .tl-items,.tl-note{grid-column:2}
+  .about-side{margin-top:clamp(20px,2vw,56px)}
+}
+@media (max-width:768px){
+  .tools{flex:1 1 100%;margin-top:36px}
+  .tools-title{margin-bottom:14px}
+  .tl-items{margin-top:8px}
+}
+/* The archive button keeps the archive's own look: moss at rest, cream sliding in
+   from the left on hover with the type turning moss. The reveal's transition list
+   is restated so it does not wipe out the slide. */
+.archive-btn{border:0;background:linear-gradient(var(--ink),var(--ink)) 0 0/0 100% no-repeat,var(--paint);color:var(--ink)}
+.archive-btn:is(:hover,:focus-visible){background-size:100% 100%,auto;color:var(--brand);text-shadow:none}
+.archive-btn,.js .archive-btn[data-reveal]{transition:background-size var(--ease),color 0.12s linear 0.05s,opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+@media (prefers-reduced-motion:reduce){.archive-btn,.js .archive-btn[data-reveal]{transition:none}}
+.toollist{border-bottom:0}
+
+/* --- About accents, tool notes, contact icons, 5 Dec 2026 ----------------------
+   Moss marks the small left column everywhere in About (dates, tool groups) and the
+   program icons, as it already did on the current role. */
+.tl-cat,.cl-when,.creditlist-edu .cl-when{color:var(--mark)}
+.tl-item .icon{background:var(--mark)}
+@media (min-width:769px){
+  /* A row's note sits at its right end, like the employer in Experience. */
+  .toollist li{grid-template-columns:8.6em minmax(0,1fr) minmax(0,19em)}
+  .tl-note{grid-column:3;margin-top:0;text-align:right;text-wrap:balance}
+}
+/* The profiles are three large marks with their names, after the address. */
+.contact-links{grid-template-columns:repeat(3,max-content);column-gap:clamp(36px,4.6vw,130px)}
+.contact-mail{grid-column:1/-1}
+.contact-social{flex-direction:column;align-items:flex-start;gap:12px;border-top:0;padding:clamp(22px,2vw,48px) 0}
+.contact-social .contact-icon{width:auto;font-size:clamp(40px,calc(2vw + 18px),72px);color:var(--mark);transition:color 0.3s linear}
+.contact-social .contact-name{font-size:var(--small);color:var(--soft);transition:color 0.3s linear}
+.contact-social::before{content:none}
+.contact .contact-social:is(.is-hot,:focus-visible,:hover){padding-left:0;padding-right:0}
+.contact .contact-social:is(.is-hot,:focus-visible,:hover) :is(.contact-icon,.contact-name){color:var(--ink)}
+.contact-social:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+@media (max-width:768px){
+  .contact-links{grid-template-columns:repeat(3,max-content);column-gap:40px}
+  .contact-social .contact-icon{font-size:40px}
+}
+@media (min-width:769px){
+  .toollist li{grid-template-columns:8.6em minmax(0,1fr) minmax(0,16em)}
+  .toollist li:not(:has(.tl-note)) .tl-items{grid-column:2/-1}
+}
+/* A last free column keeps the address row and its rule full width. */
+.contact-links{grid-template-columns:repeat(3,max-content) minmax(0,1fr)}
+@media (max-width:768px){.contact-links{grid-template-columns:repeat(3,max-content) minmax(0,1fr)}}
+.tl-items{column-gap:clamp(16px,1.4vw,36px)}
+@media (min-width:769px){.toollist li{grid-template-columns:8.6em minmax(0,1fr) minmax(0,14em)}}
+
+/* --- Contact tiles, 5 Dec 2026 ---------------------------------------------------
+   Four tiles across the row: Email, LinkedIn, Behance, Instagram. A border and a
+   corner arrow say they press; on hover moss slides in from the left, like every
+   other hover on the page. */
+.contact-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,0.9vw,22px);border-bottom:0;margin-top:clamp(28px,3vw,80px)}
+.contact .contact-social{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:clamp(18px,2vw,48px);
+  min-height:clamp(132px,calc(5vw + 70px),220px);padding:clamp(16px,1.3vw,32px);border:1px solid rgba(237,223,201,0.3);
+  background:var(--paint) 0 0/0 100% no-repeat;transition:background-size var(--ease),border-color var(--ease)}
+.contact .contact-social:is(.is-hot,:hover,:focus-visible){padding:clamp(16px,1.3vw,32px);background-size:100% 100%;border-color:var(--mark)}
+.contact .contact-social .contact-icon{font-size:clamp(36px,calc(1.4vw + 18px),60px)}
+.contact .contact-social .contact-name{font-size:var(--body);font-weight:500;color:var(--ink)}
+.contact-go{position:absolute;top:clamp(16px,1.3vw,32px);right:clamp(16px,1.3vw,32px);font-size:var(--body);color:var(--soft);transition:color 0.3s linear}
+.contact .contact-social:is(.is-hot,:hover,:focus-visible) .contact-go{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.contact .contact-social{transition:none}}
+@media (max-width:768px){
+  .contact-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .contact .contact-social{min-height:120px}
+}
+.contact .contact-social .contact-icon{align-self:flex-start}
+
+/* Contact is four square icon buttons and nothing else; names stay for screen readers. */
+.contact-links{grid-template-columns:repeat(4,max-content);gap:clamp(12px,1vw,24px)}
+.contact .contact-social,.contact .contact-social:is(.is-hot,:hover,:focus-visible){width:clamp(92px,calc(4vw + 60px),170px);min-height:0;aspect-ratio:1;padding:0;justify-content:center;align-items:center;gap:0}
+.contact .contact-social .contact-icon{align-self:center;font-size:clamp(36px,calc(1.6vw + 20px),68px)}
+@media (max-width:768px){
+  .contact-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .contact .contact-social,.contact .contact-social:is(.is-hot,:hover,:focus-visible){width:auto}
+  .contact .contact-social .contact-icon{font-size:32px}
+}
+.contact .contact-social,.contact .contact-social:is(.is-hot,:hover,:focus-visible){width:clamp(104px,calc(6vw + 50px),220px)}
+.contact .contact-social .contact-icon{font-size:clamp(40px,calc(1.8vw + 18px),74px)}
+.contact-mailto.is-copied::after{content:"Address copied";position:absolute;top:100%;left:0;margin-top:10px;font-size:var(--small);color:var(--soft);white-space:nowrap}
+@media (max-width:768px){.contact .contact-social,.contact .contact-social:is(.is-hot,:hover,:focus-visible){width:auto}.contact .contact-social .contact-icon{font-size:34px}}
+.contact .footer-row{margin-top:clamp(48px,4vw,110px)}
+/* The buttons stand at the right of GET IN TOUCH, bottoms on the closing line. */
+@media (min-width:769px){
+  .contact{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--gut);align-items:end}
+  .contact > :is(.contact-title,.contact-title-outline,.contact-line){grid-column:1}
+  .contact > .contact-links{grid-column:2;grid-row:1/4;align-self:end;margin-top:0}
+  .contact > .footer-row{grid-column:1/-1}
+}
+
+/* Every right-hand note in About is one thing: small, soft, right-aligned, and
+   standing at the top of its row, whether it is a tool note or an employer. */
+.tl-note,.cl-where,.creditlist-edu .cl-where{font-size:var(--small);line-height:1.45;color:var(--soft);font-weight:400;letter-spacing:0}
+@media (min-width:769px){
+  .toollist li,.creditlist li{align-items:start}
+  .tl-note,.cl-where,.creditlist-edu .cl-where{align-self:start;text-align:right;margin-top:0;padding-top:0.2em;text-wrap:balance}
+  .creditlist li{grid-template-columns:8.6em minmax(0,1fr) minmax(0,14em)}
+  .cl-when,.tl-cat{padding-top:0.2em}
+}
+@media (min-width:769px){
+  /* Each row's note takes only the width it needs, so the icons keep one line. */
+  .toollist li{grid-template-columns:8.6em minmax(0,1fr) auto}
+  .tl-note{max-width:12em}
+  .tl-items{column-gap:clamp(12px,1.1vw,32px)}
+}
+/* The buttons are as tall as GET IN TOUCH and its line together: from the top of the
+   capitals to the baseline of the line. Built from the same type sizes, so it holds
+   at every width. The icon fills about 42% of its square. */
+@media (min-width:769px){
+  .contact{--sq:calc(var(--t1b)*1.705 + clamp(18px,1.8vw,48px) + var(--lead)*0.98)}
+  .contact > .contact-links{align-self:start;margin-top:calc(var(--t1b)*0.055)}
+  .contact .contact-social,.contact .contact-social:is(.is-hot,:hover,:focus-visible){width:var(--sq)}
+  .contact .contact-social .contact-icon{font-size:calc(var(--sq)*0.42)}
+}
+@media (max-width:768px){.contact .contact-social .contact-icon{font-size:44px}}
+
+/* Program icons are cream, like the names beside them. */
+.tl-item .icon{background:var(--ink)}
+
+/* The bar is exactly --nav tall, so everything that measures from it (anchors,
+   the hero, sticky offsets) lines up with what is on screen. */
+.nav{height:var(--nav);padding-top:0;padding-bottom:0;align-items:center;align-content:center}
+@media (max-width:768px){.nav{padding-top:0;padding-bottom:0;row-gap:8px}}
+
+.icon-claude{mask-image:url(./icons/claude.svg);-webkit-mask-image:url(./icons/claude.svg)}
+.icon-terminal{mask-image:url(./icons/terminal.svg);-webkit-mask-image:url(./icons/terminal.svg)}
+/* Notes are a few words and never wrap; job titles get the room they need. */
+.tl-note{white-space:nowrap}
+@media (min-width:769px){.creditlist li{grid-template-columns:8.6em minmax(0,1fr) auto}}
+/* One gap between every group in About: location, tools, experience, education. */
+@media (min-width:769px){
+  :root{--grp:clamp(28px,3.4vw,90px)}
+  .about{padding-bottom:var(--grp)}
+  .tools{margin-top:var(--grp)}
+  .experience{row-gap:var(--grp)}
 }

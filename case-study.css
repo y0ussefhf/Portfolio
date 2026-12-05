@@ -207,7 +207,7 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
 .footer-contact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px var(--off);margin:clamp(24px,2.6vw,72px) 0 var(--space);padding:clamp(14px,1.3vw,36px) 0;border:solid rgba(237,223,201,0.16);border-width:1px 0}
 .footer-mail{font-size:var(--t3);font-weight:600;letter-spacing:-0.035em;line-height:1.1}
 .footer-mail:hover{text-decoration:underline;text-underline-offset:0.2em;text-decoration-thickness:2px}
-.copy-mail{min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Archivo,sans-serif;letter-spacing:-0.01em;color:#eddfc9;border:1px solid rgba(237,223,201,0.45);cursor:pointer;
+.copy-mail{min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Outfit,sans-serif;letter-spacing:-0.01em;color:#eddfc9;border:1px solid rgba(237,223,201,0.45);cursor:pointer;
   background:linear-gradient(#026339,#026339) 0 0/0 100% no-repeat;transition:background-size 0.7s cubic-bezier(0.16,1,0.3,1),border-color 0.7s cubic-bezier(0.16,1,0.3,1)}
 .copy-mail{display:inline-flex;align-items:center;justify-content:center;min-height:2.7em}
 .copy-mail svg{width:1.5em;height:1.5em;margin:-0.3em 0}
@@ -251,3 +251,84 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
   .logo::before{height:30px}
   .back-link::before{top:-6px;height:38px;translate:none}
 }
+
+/* Archivo for titles, Outfit for everything read (same as the homepage). */
+body{font-family:'Outfit',sans-serif}
+:is(h1,h2,h3,.logo,.contact-title,.cl-what,.count,.footer-back,.section-label){font-family:'Archivo',sans-serif}
+
+/* Live grain (grain.js): one tile of spare noise on every side to move into. */
+.grain.is-live{inset:-240px;will-change:transform}
+
+/* --- Reveals and the live film, 5 Dec 2026 --------------------------------------
+   Scroll reveals as on the homepage: copy slides in from the side it sits on,
+   photographs wipe open from their outer edge. Gated on .js with a failsafe. */
+:root{--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
+.js [data-reveal]{--from:clamp(40px,6vw,96px);opacity:0;transform:translateX(calc(-1 * var(--from)));
+  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1);transition-delay:var(--d,0ms)}
+.js [data-reveal="fade"]{transform:none}
+/* Copy to the right of its photograph arrives from the right. */
+.js .split:not(.split-reverse) .split-copy[data-reveal]:not(.is-in){transform:translateX(var(--from))}
+.js [data-reveal].is-in{opacity:1;transform:none}
+.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none}
+.split-media > :is(.tile-img,.split-shade){clip-path:inset(0);transition:clip-path var(--ease)}
+.js:not(.reveals-failed) .split-media[data-reveal]{opacity:1}
+.js:not(.reveals-failed) .split-media-left[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 100% 0 0)}
+.js:not(.reveals-failed) .split-reverse .split-media[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 0 0 100%)}
+@media (prefers-reduced-motion:reduce){
+  .js [data-reveal]{opacity:1;transform:none;transition:none}
+  .split-media > :is(.tile-img,.split-shade){clip-path:none;transition:none}
+}
+/* The film: the muted loop sits over the still, a touch oversized to hide the
+   player's light edge column, and fades in once frames are moving. */
+.film .tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.film .film-player{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;inset:auto;width:calc(100% + 6px);height:auto;aspect-ratio:16/9;border:0;opacity:0;pointer-events:none;transition:opacity 0.35s linear}
+.film.is-playing .film-player{opacity:1}
+.film .film-play{z-index:3}
+.film-pause{position:absolute;z-index:4;right:12px;bottom:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:#eddfc9;cursor:pointer}
+.film-pause[hidden]{display:none}
+.film-pause svg{width:clamp(18px,1.2vw,28px);height:clamp(18px,1.2vw,28px)}
+.film-pause:focus-visible{outline:2px solid #eddfc9;outline-offset:-4px}
+.film.is-watching .film-player{width:100%;pointer-events:auto;transition:none}
+.film.is-watching :is(.tile-img,.film-play,.film-pause){display:none}
+@media (prefers-reduced-motion:reduce){.film .film-player{transition:none}}
+/* The footer is just the way back now. */
+.footer{display:flex;justify-content:flex-start}
+/* Pinned to the frame's edges (3px over on the sides, 2px top and bottom), no
+   centering arithmetic, so it always covers the still exactly. */
+.film .film-player{inset:-2px -3px;left:-3px;top:-2px;width:calc(100% + 6px);height:calc(100% + 4px);translate:none;aspect-ratio:auto}
+.film.is-watching .film-player{inset:0;left:0;top:0;width:100%;height:100%}
+
+/* No visible Play button: the whole frame is the control (labelled for screen
+   readers), so the film is all there is to look at. */
+.film .film-play{inset:0;left:0;bottom:0;translate:none;padding:0;background:none;color:transparent;cursor:pointer}
+.film .film-play::before{content:none}
+.film .film-play svg{display:none}
+.film .film-play:is(:hover,:focus-visible){background:none}
+.film .film-play:focus-visible{outline:2px solid #eddfc9;outline-offset:-6px}
+
+/* Same desktop sizes as the homepage, so the bar and the type match page to page. */
+@media (min-width:769px){
+  :root{
+    --t1b:clamp(56px,calc(3.2vw + 30px),130px);
+    --t2:clamp(46px,calc(2.6vw + 26px),104px);
+    --t2b:clamp(36px,calc(1.9vw + 20px),76px);
+    --t3:clamp(28px,calc(1.3vw + 16px),56px);
+    --t3b:clamp(22px,calc(1vw + 14px),46px);
+    --t4:clamp(19px,calc(0.7vw + 12px),34px);
+    --lead:clamp(18px,calc(0.45vw + 13px),26px);
+    --body:clamp(15px,calc(0.25vw + 12.5px),20px);
+    --small:clamp(13px,calc(0.2vw + 11px),16px);
+    --gut:clamp(24px,3.2vw,88px);
+    --off:clamp(18px,1.6vw,44px);
+    --space:clamp(48px,calc(2.4vw + 30px),112px);
+    --nav:calc(40px + clamp(19px,calc(0.35vw + 14px),24px))
+  }
+  .logo{font-size:clamp(14px,calc(0.35vw + 10px),19px)}
+  .nav-side{font-size:clamp(13px,calc(0.3vw + 9.5px),17px)}
+}
+
+/* The bar is exactly --nav tall, so everything that measures from it (anchors,
+   the hero, sticky offsets) lines up with what is on screen. */
+.nav{height:var(--nav);padding-top:0;padding-bottom:0;align-items:center;align-content:center}
+@media (max-width:768px){.nav{padding-top:0;padding-bottom:0;row-gap:8px}}
+@media (min-width:769px){.nav-side .back-link{font-size:inherit}}

@@ -16,8 +16,13 @@
 //   - Y reads the BLUE channel, not green. The source normal map uses a swapped
 //     axis order (R=X, G=Z, B=Y), so its flat area is (128,255,128). Reading G
 //     would apply a constant full-scale shift, because G is 255 throughout.
-//   - R is pinned to 128 when the map is built, which is zero horizontal shift.
-//     Any sideways movement in the finished bar is a bug, never the effect.
+//   - The map carries the bevel profile in its ALPHA channel, and a colour
+//     matrix inside the filter turns that into the channels the displacement
+//     reads: B = the profile, R = a constant 0.5 (zero sideways shift). Colours
+//     going into a filter are converted to the monitor's colour space on a
+//     wide-gamut screen, so a "neutral" 128 arrived as about 0.40 and slid
+//     everything left (and the centre up). Alpha and matrix constants are never
+//     converted. Any sideways movement in the finished bar is a bug.
 //   - color-interpolation-filters="sRGB" is repeated on every primitive. On the
 //     parent alone is not enough: feImage still decodes to linearRGB, and that
 //     gamma shift turns the smooth bevel into a hard step.
@@ -70,8 +75,10 @@
       '<filter id="glassDisp" x="-25%" y="-100%" width="150%" height="300%" ' +
         'filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" ' +
         'color-interpolation-filters="sRGB">' +
-        '<feImage id="glassDispImg" result="dispMap" preserveAspectRatio="none" ' +
+        '<feImage id="glassDispImg" result="dispSrc" preserveAspectRatio="none" ' +
           'color-interpolation-filters="sRGB"/>' +
+        '<feColorMatrix in="dispSrc" type="matrix" result="dispMap" color-interpolation-filters="sRGB" ' +
+          'values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1 0  0 0 0 0 1"/>' +
         '<feDisplacementMap id="glassDispMap" in="SourceGraphic" in2="dispMap" scale="0" ' +
           'xChannelSelector="R" yChannelSelector="B" color-interpolation-filters="sRGB"/>' +
       '</filter>' +
@@ -107,8 +114,8 @@
   if (!stageDisp || !stageBase || !dispImg || edges.length !== EDGE_LAYERS) return;
 
   // The map has to be a raster PNG. An SVG data URI does not load in feImage
-  // inside backdrop-filter. R is pinned to 128 (zero horizontal displacement) and
-  // the profile goes in B; G is unused by the filter.
+  // inside backdrop-filter. The profile goes in alpha, which no colour management
+  // touches; the filter's colour matrix moves it into B and sets R to 0.5.
   function buildMapURI() {
     var h = DISP_MAP.length, w = 8;
     var cv = document.createElement("canvas");
@@ -119,10 +126,10 @@
       var v = Math.max(0, Math.min(255, DISP_MAP[y]));
       for (var x = 0; x < w; x++) {
         var o = (y * w + x) * 4;
-        img.data[o] = 128;
-        img.data[o + 1] = 255;
-        img.data[o + 2] = v;
-        img.data[o + 3] = 255;
+        img.data[o] = 0;
+        img.data[o + 1] = 0;
+        img.data[o + 2] = 0;
+        img.data[o + 3] = Math.max(1, v);
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -145,17 +152,23 @@
     var h = nav.getBoundingClientRect().height;
     var w = window.innerWidth;
     if (!h) return;
+    // Chrome runs a backdrop-filter's SVG filter in device pixels, not CSS pixels.
+    // On a high-density screen (Windows scaling, phones) a map sized in CSS pixels
+    // covered only part of the bar, and the uncovered part read as "shift fully
+    // left and up", so everything seen through the glass slid sideways. Every
+    // length handed to the filter is multiplied by the pixel ratio.
+    var k = window.devicePixelRatio || 1;
 
     if (dispReady) {
-      dispImg.setAttribute("x", (-0.25 * w).toFixed(1));
+      dispImg.setAttribute("x", (-0.25 * w * k).toFixed(1));
       dispImg.setAttribute("y", "0");
-      dispImg.setAttribute("width", (1.5 * w).toFixed(1));
-      dispImg.setAttribute("height", h.toFixed(1));
-      dispMapEl.setAttribute("scale", (cfg.dispScaleAt64 * h / 64).toFixed(2));
+      dispImg.setAttribute("width", (1.5 * w * k).toFixed(1));
+      dispImg.setAttribute("height", (h * k).toFixed(1));
+      dispMapEl.setAttribute("scale", (cfg.dispScaleAt64 * h / 64 * k).toFixed(2));
     }
 
     baseBlurEl.setAttribute("stdDeviation",
-      cfg.baseBlur.toFixed(2) + " " + cfg.baseBlur.toFixed(2));
+      (cfg.baseBlur * k).toFixed(2) + " " + (cfg.baseBlur * k).toFixed(2));
     stageBase.style.backdropFilter =
       stageBase.style.webkitBackdropFilter = "url(#glassBase)";
 
@@ -169,7 +182,7 @@
       var inc = Math.sqrt(Math.max(0, rIn * rIn - rOut * rOut));
 
       var blurEl = document.getElementById("glassEdgeBlur" + (j - 1));
-      if (blurEl) blurEl.setAttribute("stdDeviation", inc.toFixed(3) + " 0");
+      if (blurEl) blurEl.setAttribute("stdDeviation", (inc * k).toFixed(3) + " 0");
 
       var a = tIn * cfg.edgeRegion, b = tOut * cfg.edgeRegion;
       if (b <= a) b = a + 0.01;
@@ -204,5 +217,12 @@
   probe.src = mapURI;
 
   window.addEventListener("resize", layout);
+  // Moving the window to another screen, or zooming, changes the pixel ratio.
+  (function watchRatio() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+    var on = function () { layout(); watchRatio(); };
+    if (mq.addEventListener) mq.addEventListener("change", on, { once: true });
+  })();
   layout();
 })();
