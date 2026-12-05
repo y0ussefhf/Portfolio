@@ -5,6 +5,7 @@
 (function () {
   var hero = document.querySelector(".hero-film");
   var link = hero && hero.querySelector(".hero-link"), pause = hero && hero.querySelector(".hero-pause");
+  var closeBtn = hero && hero.querySelector(".hero-close");
   if (!link || !pause) return;
   var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
   var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
@@ -41,6 +42,7 @@
     watching = false;
     hero.classList.remove("is-watching", "is-playing");
     pause.hidden = true;
+    if (closeBtn) closeBtn.hidden = true;
     if (held) hold(false);
     if (calm) { if (frame) frame.remove(); frame = null; return; }
     load(true, true);
@@ -60,10 +62,13 @@
     clearTimeout(shown);
     pause.hidden = true;
     hero.classList.add("is-watching", "is-playing");
+    if (closeBtn) closeBtn.hidden = false;
     load(false);
     if (!quiet) {
       window.scrollTo({ top: 0, behavior: "smooth" });
-      frame.focus({ preventScroll: true });
+      // Focus waits on the close button, so Esc works at once (keys pressed inside
+      // the Vimeo player never reach this page); the player is one Shift+Tab away.
+      (closeBtn || frame).focus({ preventScroll: true });
     }
     // Vimeo blocked or down: back to the still, with the film's other address.
     setTimeout(function () {
@@ -106,6 +111,15 @@
     watch(false);
   });
   pause.addEventListener("click", function () { hold(!held); });
+  // Watching with sound can be left at any time: the close button or Esc.
+  function leave() {
+    if (!watching) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    ambient();
+    link.focus({ preventScroll: true });
+  }
+  if (closeBtn) closeBtn.addEventListener("click", leave);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") leave(); });
   // Nothing plays off screen, with or without sound.
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (en) {
@@ -115,6 +129,9 @@
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
   if (calm) return;
+  // On a very slow connection the still stays; the film is one tap away.
+  var net = navigator.connection;
+  if (net && /(^|-)2g$/.test(net.effectiveType || "")) return;
   load(true);
 })();
 
@@ -366,71 +383,105 @@ window.__revealsReady = true;
   });
 })();
 
-// ONE to EIGHT, once, the first time the About heading comes into view. The
-// markup already says EIGHT, so without this script, or with reduced motion, the
-// heading is simply right. The reveal adds .is-in while the heading is still
-// transparent, so swapping to ONE at that moment is never seen. ONE then waits
-// until the heading is well up the screen before anything counts. The slot
-// takes each word's width as it changes, so the rest of the line rides along.
+// ONE to EIGHT as a film reel, the first time the About heading is scrolled up
+// the screen. The markup says EIGHT, so without this script, or with reduced
+// motion, the heading is simply right. With it, the number is hidden until the
+// count starts (the line reads "YEARS IN 3D."). Then all eight words, stacked in
+// one strip behind a one-line window, roll up in a single continuous move: from
+// rest, faster through the middle, settling exactly on EIGHT. The vertical motion
+// blur is taken from the strip's actual speed each frame, so it is zero at the
+// start and the end. The window's width follows the word passing through it, so
+// the rest of the line glides along. Clicking the number rolls it round again.
 (function () {
   var head = document.querySelector(".about-heading");
   var word = head && head.querySelector(".count");
-  if (!word || !word.animate || !("MutationObserver" in window)) return;
+  if (!word || !window.requestAnimationFrame || !("MutationObserver" in window)) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  var words = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
-  var holds = [700, 230, 240, 255, 275, 305, 360];
-  var ease = "cubic-bezier(0.16,1,0.3,1)";
+  var WORDS = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
+  var D = 1200;                       // the roll, in ms
+  var mb = document.querySelector("#count-mblur feGaussianBlur");
+  var running = false;
 
-  function width(text) {
-    word.textContent = text;
-    return word.getBoundingClientRect().width;
-  }
+  function widthOf(text) { word.textContent = text; return word.getBoundingClientRect().width; }
+  // Slow start, fast middle, soft stop: the reel spins up and settles.
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
-  // Each word gets its own width, so YEARS IN 3D moves along with the count.
-  function count(sizes) {
-    var i = 0;
-    (function next() {
-      if (i === words.length - 1) return;
-      setTimeout(function () {
-        i += 1;
-        var end = i === words.length - 1, d = end ? 600 : 200;
-        word.textContent = words[i];
-        word.style.width = sizes[i] + "px";
-        word.animate([{ width: sizes[i - 1] + "px" }, { width: sizes[i] + "px" }], { duration: d, easing: ease });
-        word.animate(
-          [{ transform: "translateX(-0.35em)", opacity: 0 }, { transform: "none", opacity: 1 }],
-          { duration: d, easing: ease }
-        );
-        if (end) setTimeout(function () { word.style.width = ""; }, d);
-        next();
-      }, holds[i]);
-    })();
+  function roll(list, fromWidth) {
+    running = true;
+    // Measure each word at its natural width (the window may be collapsed now);
+    // nothing paints in between, so this is invisible.
+    var held = word.style.width;
+    word.style.width = "";
+    var sizes = list.map(widthOf);
+    word.style.width = held;
+    word.textContent = "EIGHT";        // keeps the baseline; painted over by the reel
+    var H = word.getBoundingClientRect().height;
+    var reel = document.createElement("span");
+    reel.className = "count-reel";
+    reel.setAttribute("aria-hidden", "true");
+    list.forEach(function (w) {
+      var s = document.createElement("span");
+      s.textContent = w;
+      s.style.height = H + "px";
+      reel.appendChild(s);
+    });
+    word.classList.add("is-reeling");
+    word.style.opacity = "";
+    word.appendChild(reel);
+    var fs = parseFloat(getComputedStyle(word).fontSize), maxBlur = fs * 0.34;
+    var steps = list.length - 1, vmax = 1.5 * steps / D, t0 = 0, last = 0, lastP = 0;
+    function frame(now) {
+      if (!t0) { t0 = last = now; }
+      var t = Math.min(1, (now - t0) / D), p = ease(t) * steps;
+      var v = now > last ? Math.abs(p - lastP) / (now - last) : 0;
+      last = now; lastP = p;
+      reel.style.transform = "translateY(" + (-p * H).toFixed(2) + "px)";
+      var a = Math.floor(p), b = Math.min(steps, a + 1), f = p - a;
+      var w = sizes[a] + (sizes[b] - sizes[a]) * f;
+      var grow = Math.min(1, (now - t0) / 380);
+      word.style.width = (fromWidth + (w - fromWidth) * (1 - Math.pow(1 - grow, 3))).toFixed(1) + "px";
+      var px = Math.min(maxBlur, (v / vmax) * maxBlur);
+      if (mb && px > 0.4) { mb.setAttribute("stdDeviation", "0 " + px.toFixed(1)); reel.classList.add("is-blurred"); }
+      else reel.classList.remove("is-blurred");
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      // Settled on EIGHT: hand back plain text in the same place.
+      reel.remove();
+      word.classList.remove("is-reeling");
+      word.style.width = "";
+      word.textContent = "EIGHT";
+      running = false;
+    }
+    requestAnimationFrame(frame);
   }
 
   function arm() {
     var started = false;
-    var sizes = words.map(width);
-    word.style.width = sizes[0] + "px";
-    word.textContent = words[0];
-    // Wait for the heading to clear the lower third, or for the page to run out.
-    function ready() {
-      var r = head.getBoundingClientRect();
-      if (started || r.bottom > window.innerHeight * 0.68) return;
+    word.style.width = "0px";
+    word.style.opacity = "0";
+    function go() {
+      if (started) return;
       started = true;
       window.removeEventListener("scroll", ready);
-      count(sizes);
+      roll(WORDS, 0);
+    }
+    // Starts on scroll, once the heading is up past the lower third.
+    function ready() {
+      if (head.getBoundingClientRect().bottom <= window.innerHeight * 0.68) go();
     }
     window.addEventListener("scroll", ready, { passive: true });
-    ready();
-    // Someone who stops scrolling here must not be left looking at ONE.
+    // Someone who has stopped with the heading fully on screen still gets it.
     setTimeout(function () {
-      if (started) return;
-      window.removeEventListener("scroll", ready);
-      started = true;
-      count(sizes);
-    }, 1600);
+      var r = head.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) go();
+    }, 2500);
   }
+
+  // A click rolls it round: from EIGHT, through ONE, back to EIGHT.
+  word.addEventListener("click", function () {
+    if (running) return;
+    roll(["EIGHT"].concat(WORDS), word.getBoundingClientRect().width);
+  });
 
   if (head.classList.contains("is-in")) return;
   var seen = new MutationObserver(function () {
@@ -543,20 +594,27 @@ window.__revealsReady = true;
   window.addEventListener("blur", function () { set(null); });
 })();
 
-// The mail tile opens a new email. It also copies the address, because a mailto
-// link does nothing on a machine without a mail app; a note under it says so.
+// Email links (the contact square and "Get in touch" in the intro) open a new
+// email and copy the address, because a mailto link does nothing on a machine
+// without a mail app. A short note says which happened.
 (function () {
-  var a = document.querySelector(".contact-mailto");
-  if (!a || !navigator.clipboard) return;
-  var say = a.parentNode.querySelector("[role=status]");
-  var addr = a.getAttribute("href").replace("mailto:", ""), t = 0;
-  a.addEventListener("click", function () {
-    navigator.clipboard.writeText(addr).then(function () {
-      a.classList.add("is-copied");
-      if (say) say.textContent = "Email address copied";
+  var links = document.querySelectorAll(".contact-mailto, .intro-mail");
+  if (!links.length) return;
+  var say = document.querySelector(".contact-links [role=status]");
+  Array.prototype.forEach.call(links, function (a) {
+    var addr = a.getAttribute("href").replace("mailto:", ""), t = 0;
+    function note(cls, msg) {
+      a.classList.remove("is-copied", "is-failed");
+      a.classList.add(cls);
+      if (say) say.textContent = msg;
       clearTimeout(t);
-      t = setTimeout(function () { a.classList.remove("is-copied"); if (say) say.textContent = ""; }, 2400);
-    }, function () {});
+      t = setTimeout(function () { a.classList.remove(cls); if (say) say.textContent = ""; }, 3200);
+    }
+    a.addEventListener("click", function () {
+      if (!navigator.clipboard) { note("is-failed", "Email " + addr); return; }
+      navigator.clipboard.writeText(addr).then(function () { note("is-copied", "Email address copied"); },
+        function () { note("is-failed", "Email " + addr); });
+    });
   });
 })();
 

@@ -332,3 +332,11 @@ body{font-family:'Outfit',sans-serif}
 .nav{height:var(--nav);padding-top:0;padding-bottom:0;align-items:center;align-content:center}
 @media (max-width:768px){.nav{padding-top:0;padding-bottom:0;row-gap:8px}}
 @media (min-width:769px){.nav-side .back-link{font-size:inherit}}
+/* Film grain (grain.js): a sheet one tile larger on every side to move within, and
+   single-frame dust above it. */
+.grain.is-live{inset:-260px}
+.film-dust{position:fixed;inset:0;z-index:51;pointer-events:none;overflow:hidden}
+.film-dust span{position:absolute;filter:blur(0.4px)}
+@media (prefers-reduced-motion:reduce){.film-dust{display:none}}
+
+.grain{opacity:0.11}
