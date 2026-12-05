@@ -559,3 +559,94 @@ window.__revealsReady = true;
     }, function () {});
   });
 })();
+
+// Phones have no hover. There, the row nearest the middle of the screen gets the
+// hover state instead, one at a time, and lets go as it scrolls on. Jumps from the
+// nav are left alone until they land. Reduced motion keeps everything still.
+(function () {
+  var mq = window.matchMedia("(hover: none), (max-width: 768px)");
+  if (!mq.matches || !("IntersectionObserver" in window)) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var els = Array.prototype.slice.call(document.querySelectorAll(".split, .tile-gt002"));
+  if (!els.length) return;
+  var band = [], hot = null, jumping = 0, t = 0;
+  function set(el) {
+    if (el === hot) return;
+    if (hot) hot.classList.remove("is-hot");
+    hot = el;
+    if (hot) hot.classList.add("is-hot");
+  }
+  function pick() {
+    if (jumping) return;
+    var mid = window.innerHeight / 2, best = null, gap = 1e9;
+    band.forEach(function (el) {
+      var r = el.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid);
+      if (d < gap) { gap = d; best = el; }
+    });
+    set(best);
+  }
+  var io = new IntersectionObserver(function (en) {
+    en.forEach(function (e) {
+      var i = band.indexOf(e.target);
+      if (e.isIntersecting && i < 0) band.push(e.target);
+      if (!e.isIntersecting && i > -1) band.splice(i, 1);
+    });
+    pick();
+  }, { rootMargin: "-38% 0px -38% 0px" });
+  els.forEach(function (el) { io.observe(el); });
+  window.addEventListener("scroll", function () { if (band.length > 1) pick(); }, { passive: true });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    jumping = 1; set(null);
+    clearTimeout(t);
+    t = setTimeout(function () { jumping = 0; pick(); }, 1000);
+  });
+  // Lets :active (the press state) show on iOS.
+  document.addEventListener("touchstart", function () {}, { passive: true });
+})();
+
+// Phones, part two. The photograph's edge is scrubbed by scroll: each row opens
+// as it travels toward the middle of the screen and closes as it moves past
+// (--p, 0 to 1). The concept cars are a sideways strip that snaps a car to the
+// centre; that car is the front one (.is-front), its neighbours sit back.
+(function () {
+  var mq = window.matchMedia("(hover: none), (max-width: 768px)");
+  if (!mq.matches) return;
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".split"));
+  var strip = document.querySelector(".concepts-grid");
+  var tiles = strip ? Array.prototype.slice.call(strip.querySelectorAll(".concept-tile")) : [];
+  var queued = false, stripQueued = false;
+  function scrub() {
+    queued = false;
+    var vh = window.innerHeight, mid = vh / 2;
+    rows.forEach(function (r) {
+      var b = r.getBoundingClientRect();
+      if (b.bottom < -80 || b.top > vh + 80) { r.style.setProperty("--p", "0"); return; }
+      var d = Math.min(1, Math.abs((b.top + b.bottom) / 2 - mid) / (vh * 0.42));
+      var p = 1 - d;
+      p = p * p * (3 - 2 * p);
+      r.style.setProperty("--p", p.toFixed(3));
+    });
+  }
+  function front() {
+    stripQueued = false;
+    var sb = strip.getBoundingClientRect(), mid = sb.left + sb.width / 2, best = null, gap = 1e9;
+    tiles.forEach(function (t) {
+      var b = t.getBoundingClientRect(), d = Math.abs((b.left + b.right) / 2 - mid);
+      if (d < gap) { gap = d; best = t; }
+    });
+    tiles.forEach(function (t) { t.classList.toggle("is-front", t === best); });
+  }
+  if (!calm && rows.length) {
+    window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(scrub); } }, { passive: true });
+    window.addEventListener("resize", scrub);
+    scrub();
+  }
+  if (strip && tiles.length) {
+    strip.addEventListener("scroll", function () { if (!stripQueued) { stripQueued = true; requestAnimationFrame(front); } }, { passive: true });
+    window.addEventListener("resize", front);
+    front();
+  }
+})();
