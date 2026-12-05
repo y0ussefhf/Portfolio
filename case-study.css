@@ -231,3 +231,4 @@ body{font-family:'Outfit',sans-serif}
 .film-dust span{position:absolute;filter:blur(0.4px)}
 @media (prefers-reduced-motion:reduce){.film-dust{display:none}}
 .grain{opacity:0.11}
+.grain{filter:none}
