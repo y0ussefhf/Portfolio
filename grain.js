@@ -44,56 +44,52 @@
     }
   }
   ctx.putImageData(img, 0, 0);
-  g.style.backgroundImage = "url(" + cv.toDataURL("image/png") + ")";
+  var tile = "url(" + cv.toDataURL("image/png") + ")";
+  g.style.backgroundImage = tile;
   g.style.backgroundSize = S + "px " + S + "px";
-  // Photos and film stay clean: the grain layer is masked with a hole wherever a
-  // photograph or video is visible (its box, minus any clip-path inset that hides
-  // part of it). Recomputed on each grain frame and as the page scrolls.
-  var MEDIA = ".hero-film .fill, .tile-gt002 .fill, .split-media .fill, .split-media > .tile-img, .concept-tile, .film, .inversion-tile";
-  var BOX = ".hero-film, .tile-gt002, .split-media, .concept-tile, .film, .inversion-tile";
-  var holes = [];
-  function insets(el) {
-    var c = getComputedStyle(el).clipPath || "";
-    var m = /^inset\(([^)]*)\)/.exec(c);
-    if (!m) return [0, 0, 0, 0];
-    var v = m[1].split(/\s+/).map(function (s) { return parseFloat(s) || 0; });
-    while (v.length < 4) v.push(v[v.length === 1 ? 0 : v.length - 2]);
-    return v;
+  // The nav sits above the photographs, so above this layer too: it carries its own
+  // sheet of the same grain, lined up with the page's and moved with it each frame,
+  // so the grain runs across the bar with no seam at its edge.
+  var nav = document.querySelector(".nav"), sheet = null, navGrain = null;
+  if (nav) {
+    navGrain = document.createElement("div");
+    navGrain.className = "nav-grain";
+    navGrain.setAttribute("aria-hidden", "true");
+    sheet = document.createElement("div");
+    sheet.className = "nav-grain-sheet";
+    sheet.style.backgroundImage = tile;
+    sheet.style.backgroundSize = S + "px " + S + "px";
+    navGrain.appendChild(sheet);
+    nav.appendChild(navGrain);
   }
-  function mask() {
-    var vh = window.innerHeight, vw = window.innerWidth;
-    holes = [];
-    Array.prototype.forEach.call(document.querySelectorAll(MEDIA), function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh || r.width < 2) return;
-      var i = insets(el), L = r.left + i[3], T = r.top + i[0], R = r.right - i[1], B = r.bottom - i[2];
-      var box = el.parentElement && el.parentElement.closest(BOX);
-      if (box) { var b = box.getBoundingClientRect(); L = Math.max(L, b.left); T = Math.max(T, b.top); R = Math.min(R, b.right); B = Math.min(B, b.bottom); }
-      L = Math.max(L, 0); T = Math.max(T, 0); R = Math.min(R, vw); B = Math.min(B, vh);
-      if (R - L > 1 && B - T > 1) holes.push([L, T, R, B]);
-    });
-    var gb = g.getBoundingClientRect(), W = Math.round(gb.width), H = Math.round(gb.height);
-    var d = "M0 0H" + W + "V" + H + "H0Z";
-    holes.forEach(function (h) {
-      var x = (h[0] - gb.left).toFixed(1), y = (h[1] - gb.top).toFixed(1);
-      d += "M" + x + " " + y + "h" + (h[2] - h[0]).toFixed(1) + "v" + (h[3] - h[1]).toFixed(1) + "h" + (h[0] - h[2]).toFixed(1) + "z";
-    });
-    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + W + "' height='" + H + "'><path fill-rule='evenodd' d='" + d + "'/></svg>";
-    var url = "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
-    g.style.webkitMaskImage = g.style.maskImage = url;
+  function lineUp() {
+    if (!sheet) return;
+    var gb = g.getBoundingClientRect(), nb = nav.getBoundingClientRect(), t = g.style.transform;
+    g.style.transform = "none";
+    gb = g.getBoundingClientRect();
+    g.style.transform = t;
+    sheet.style.left = (gb.left - nb.left) + "px";
+    sheet.style.top = (gb.top - nb.top) + "px";
+    sheet.style.width = gb.width + "px";
+    sheet.style.height = gb.height + "px";
   }
-  g.style.webkitMaskSize = g.style.maskSize = "100% 100%";
-  g.style.webkitMaskRepeat = g.style.maskRepeat = "no-repeat";
-  var queued = false;
-  function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; mask(); }); } }
-  window.addEventListener("scroll", soon, { passive: true });
-  window.addEventListener("resize", soon);
-  window.addEventListener("load", soon);
-  soon();
+  // Photos and film stay clean by layering (style.css): they sit above this layer.
+  // Dust still avoids them, so their boxes are looked up when a speck is placed.
+  var MEDIA = ".hero-film, .tile-gt002, .split-media, .concept-tile, .film, .inversion-tile";
+  function overMedia(x, y) {
+    var els = document.querySelectorAll(MEDIA);
+    for (var k = 0; k < els.length; k++) {
+      var r = els[k].getBoundingClientRect();
+      if (x > r.left && x < r.right && y > r.top && y < r.bottom) return true;
+    }
+    return false;
+  }
 
-  if (calm || !window.requestAnimationFrame) return;
+  if (calm || !window.requestAnimationFrame) { lineUp(); if (navGrain) navGrain.style.opacity = getComputedStyle(g).opacity; return; }
 
   g.classList.add("is-live");
+  lineUp();
+  window.addEventListener("resize", lineUp);
   var base = parseFloat(getComputedStyle(g).opacity) || 0.12;
 
   // Dust: a few loose specks and fibres, each shown for a frame or two.
@@ -104,7 +100,7 @@
   var nextDust = performance.now() + 2500;
   function speck() {
     var px = Math.random() * window.innerWidth, py = Math.random() * window.innerHeight;
-    for (var k = 0; k < holes.length; k++) { var h = holes[k]; if (px > h[0] && px < h[2] && py > h[1] && py < h[3]) return; }
+    if (overMedia(px, py)) return;
     var s = document.createElement("span"), fibre = Math.random() < 0.3;
     var w = fibre ? 18 + Math.random() * 40 : 2 + Math.random() * 4;
     var h = fibre ? 1 + Math.random() : w * (0.6 + Math.random() * 0.6);
@@ -121,7 +117,7 @@
       last = t;
       g.style.transform = "translate3d(" + (Math.random() * S | 0) + "px," + (Math.random() * S | 0) + "px,0)";
       g.style.opacity = (base * (0.88 + Math.random() * 0.24)).toFixed(3);
-      mask();
+      if (sheet) { sheet.style.transform = g.style.transform; navGrain.style.opacity = g.style.opacity; }
       if (t > nextDust) {
         speck();
         if (Math.random() < 0.35) speck();

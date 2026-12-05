@@ -93,11 +93,10 @@
   var glass = nav && nav.querySelector(".nav-glass");
   if (!glass) return;
 
-  // Firefox has backdrop-filter but not SVG filter references inside it, and the
-  // failure mode is silent: feDisplacementMap gets transparent black for its map
-  // and applies a uniform diagonal shove, which reads as a working effect with
-  // wrong values rather than as an error. Gate on the capability and leave those
-  // engines on the CSS frosted bar.
+  // Engines that cannot take an SVG filter inside backdrop-filter stay on the CSS
+  // frosted bar. Current Firefox (checked on 161, Dec 2026) can, and renders this
+  // the same as Chrome. Older Firefox could not, and failed silently (a uniform
+  // diagonal shove that looks like a working effect), so the gate stays.
   var canSvgBackdrop = !!(window.CSS && CSS.supports &&
     (CSS.supports("backdrop-filter", 'url("#glassBase")') ||
      CSS.supports("-webkit-backdrop-filter", 'url("#glassBase")')));
