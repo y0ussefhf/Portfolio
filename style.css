@@ -1021,3 +1021,9 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 }
 .split-copy-right .split-roles{justify-content:flex-end}
 @media (max-width:599px){.split-right:not(.split-niko) .split-roles{justify-content:flex-start}}
+.grain{z-index:2}
+.hero-film,.tile-gt002,.split-media,.concept-tile{z-index:3}
+.split-link{z-index:4}
+@media (max-width:768px){.split-niko .split-copy-right{align-items:flex-end;text-align:right}}
+.nav > .nav-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:overlay;opacity:0.11}
+.nav-grain-sheet{position:absolute}

@@ -232,3 +232,7 @@ body{font-family:'Outfit',sans-serif}
 @media (prefers-reduced-motion:reduce){.film-dust{display:none}}
 .grain{opacity:0.11}
 .grain{filter:none}
+.grain{z-index:2}
+.film,.inversion-tile{z-index:3}
+.nav > .nav-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:overlay;opacity:0.11}
+.nav-grain-sheet{position:absolute}
