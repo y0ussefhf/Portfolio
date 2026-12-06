@@ -268,11 +268,22 @@ window.__revealsReady = true;
       return;
     }
 
+    // A photograph's wipe only reads if the photograph is there to wipe. Lazy images
+    // were often still loading or decoding when their row reached the trigger line,
+    // so the wipe ran over an empty panel and the photo popped in after it. The wipe
+    // now waits for its image to decode, for at most 1.2 seconds.
+    function show(el) {
+      var img = el.querySelector("img"), done = false;
+      function go() { if (!done) { done = true; el.classList.add("is-in"); } }
+      if (!img) return go();
+      setTimeout(go, 1200);
+      warm(img).then(go, go);
+    }
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
-        e.target.classList.add("is-in");
         io.unobserve(e.target);
+        show(e.target);
       });
     }, { rootMargin: "0px 0px -3% 0px", threshold: 0.08 });
 
@@ -308,6 +319,32 @@ window.__revealsReady = true;
     window.addEventListener("resize", revealAtEnd);
     window.addEventListener("load", revealAtEnd);
   }
+  // Fetch and decode an image now, whatever its loading attribute says.
+  function warm(img) {
+    if (img.loading === "lazy") img.loading = "eager";
+    if (img.decode) return img.decode();
+    return new Promise(function (r) {
+      if (img.complete) return r();
+      img.addEventListener("load", r); img.addEventListener("error", r);
+    });
+  }
+  // Once the page itself has loaded, the rest of the photographs are fetched one at
+  // a time in idle moments, in page order, so they are ready before the visitor
+  // scrolls to them. One at a time keeps it from competing with anything the
+  // visitor does. Skipped when the browser asks to save data.
+  function preload() {
+    var c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""))) return;
+    var queue = Array.prototype.slice.call(document.querySelectorAll('img[loading="lazy"]'));
+    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 200); };
+    (function next() {
+      var img = queue.shift();
+      if (!img) return;
+      idle(function () { warm(img).then(next, next); });
+    })();
+  }
+  window.addEventListener("load", function () { setTimeout(preload, 600); });
+
   // If anything in here throws, un-hide rather than leaving content invisible.
   function safeInit() {
     try { initReveals(); }
@@ -939,8 +976,13 @@ window.__revealsReady = true;
   // thing is skipped (scrolling alone needs no redraw, since the canvas moves with
   // the page) until the screen nears the edge of the drawn margin.
   var drawnSig = "", drawnTop = 0, drawnPad = 0;
+  // On a touch screen the photo's edge moves with the scroll, so the light redraws on
+  // every scrolled frame. It is a soft glow: shaded at 1.5 pixels per point it looks
+  // the same at that size, for a quarter of the work of a 3x screen's full density.
+  var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
   function frame(now) {
     var dpr = window.devicePixelRatio || 1, vw = window.innerWidth, vh = window.innerHeight;
+    if (coarse) dpr = Math.min(dpr, 1.5);
     // The canvas lives in the page, not on the window, with a margin above and
     // below the screen: the browser scrolls it together with the photos, so the
     // light never trails a frame behind them; each redraw just re-centres it.

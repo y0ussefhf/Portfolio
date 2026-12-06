@@ -348,8 +348,3 @@ body{font-family:'Outfit',sans-serif}
 .grain{z-index:2}
 .film,.inversion-tile{z-index:3}
 
-/* The nav's own grain sheet (grain.js): the bar sits above the page's grain layer,
-   so it carries a copy, lined up and moved with it. Blended over the bar's glass and
-   words the way the page grain blends over everything else. */
-.nav > .nav-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:overlay;opacity:0.11}
-.nav-grain-sheet{position:absolute}

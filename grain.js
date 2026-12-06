@@ -48,30 +48,30 @@
   g.style.backgroundImage = tile;
   g.style.backgroundSize = S + "px " + S + "px";
   // The nav sits above the photographs, so above this layer too: it carries its own
-  // sheet of the same grain, lined up with the page's and moved with it each frame,
-  // so the grain runs across the bar with no seam at its edge.
-  var nav = document.querySelector(".nav"), sheet = null, navGrain = null;
-  if (nav) {
-    navGrain = document.createElement("div");
-    navGrain.className = "nav-grain";
-    navGrain.setAttribute("aria-hidden", "true");
-    sheet = document.createElement("div");
-    sheet.className = "nav-grain-sheet";
-    sheet.style.backgroundImage = tile;
-    sheet.style.backgroundSize = S + "px " + S + "px";
-    navGrain.appendChild(sheet);
-    nav.appendChild(navGrain);
+  // copy of the grain, lined up with the page's and moved with it each frame, so the
+  // grain runs across the bar with no seam at its edge. The copy is a background of
+  // the bar's tint, blended into the tint colour with background-blend-mode. It must
+  // not be a mix-blend-mode layer: any blending child isolates the nav, and the glass
+  // stages then see an empty backdrop, so the refraction vanishes.
+  var tint = document.querySelector(".nav .nav-glass__tint"), offX = 0, offY = 0;
+  if (tint) {
+    var cv2 = document.createElement("canvas");
+    cv2.width = cv2.height = N;
+    var c2 = cv2.getContext("2d");
+    c2.globalAlpha = parseFloat(getComputedStyle(g).opacity) || 0.11;
+    c2.drawImage(cv, 0, 0);
+    tint.style.backgroundImage = "url(" + cv2.toDataURL("image/png") + ")";
+    tint.style.backgroundSize = S + "px " + S + "px";
+    tint.style.backgroundBlendMode = "overlay";
   }
   function lineUp() {
-    if (!sheet) return;
-    var gb = g.getBoundingClientRect(), nb = nav.getBoundingClientRect(), t = g.style.transform;
+    if (!tint) return;
+    var t = g.style.transform;
     g.style.transform = "none";
-    gb = g.getBoundingClientRect();
+    var gb = g.getBoundingClientRect(), nb = tint.getBoundingClientRect();
     g.style.transform = t;
-    sheet.style.left = (gb.left - nb.left) + "px";
-    sheet.style.top = (gb.top - nb.top) + "px";
-    sheet.style.width = gb.width + "px";
-    sheet.style.height = gb.height + "px";
+    offX = gb.left - nb.left; offY = gb.top - nb.top;
+    tint.style.backgroundPosition = offX + "px " + offY + "px";
   }
   // Photos and film stay clean by layering (style.css): they sit above this layer.
   // Dust still avoids them, so their boxes are looked up when a speck is placed.
@@ -85,7 +85,7 @@
     return false;
   }
 
-  if (calm || !window.requestAnimationFrame) { lineUp(); if (navGrain) navGrain.style.opacity = getComputedStyle(g).opacity; return; }
+  if (calm || !window.requestAnimationFrame) { lineUp(); return; }
 
   g.classList.add("is-live");
   lineUp();
@@ -115,9 +115,10 @@
   function frame(t) {
     if (t - last >= step) {
       last = t;
-      g.style.transform = "translate3d(" + (Math.random() * S | 0) + "px," + (Math.random() * S | 0) + "px,0)";
+      var tx = Math.random() * S | 0, ty = Math.random() * S | 0;
+      g.style.transform = "translate3d(" + tx + "px," + ty + "px,0)";
       g.style.opacity = (base * (0.88 + Math.random() * 0.24)).toFixed(3);
-      if (sheet) { sheet.style.transform = g.style.transform; navGrain.style.opacity = g.style.opacity; }
+      if (tint) tint.style.backgroundPosition = (offX + tx) + "px " + (offY + ty) + "px";
       if (t > nextDust) {
         speck();
         if (Math.random() < 0.35) speck();

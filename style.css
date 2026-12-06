@@ -786,8 +786,6 @@ html{scroll-behavior:smooth}
 @media (min-width:769px) and (max-width:1100px){.contact-links{grid-template-columns:1fr}}
 /* Spotlight: reading text dims less than pictures and titles do. */
 .page:has(.is-hot) :is(.about,.experience,.intro):not(.is-hot){filter:brightness(0.78)}
-/* Below 1100px the bar is narrow and passing titles ghosted behind the links. */
-@media (max-width:1100px){.nav-glass__tint{background:rgba(20,10,5,0.93)}}
 
 /* --- Second critique pass, 3 Dec 2026 ---------------------------------------- */
 /* The first screen holds the hero and the name. The hero gives up height for the
@@ -1524,8 +1522,3 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 /* Phones: Niko mirrors Daft Punk, so its words align to the line on their right. */
 @media (max-width:768px){.split-niko .split-copy-right{align-items:flex-end;text-align:right}}
 
-/* The nav's own grain sheet (grain.js): the bar sits above the page's grain layer,
-   so it carries a copy, lined up and moved with it. Blended over the bar's glass and
-   words the way the page grain blends over everything else. */
-.nav > .nav-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:overlay;opacity:0.11}
-.nav-grain-sheet{position:absolute}
