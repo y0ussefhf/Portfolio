@@ -572,11 +572,16 @@ window.__revealsReady = true;
   function front() {
     stripQueued = false;
     var sb = strip.getBoundingClientRect(), mid = sb.left + sb.width / 2, best = null, gap = 1e9;
-    tiles.forEach(function (t) {
+    var fs = tiles.map(function (t) {
       var b = t.getBoundingClientRect(), d = Math.abs((b.left + b.right) / 2 - mid);
       if (d < gap) { gap = d; best = t; }
+      var f = Math.max(0, 1 - d / (t.offsetWidth + 10));
+      return f * f * (3 - 2 * f);
     });
-    tiles.forEach(function (t) { t.classList.toggle("is-front", t === best); });
+    tiles.forEach(function (t, i) {
+      t.style.setProperty("--f", fs[i].toFixed(3));
+      t.classList.toggle("is-front", t === best);
+    });
   }
   if (!calm && rows.length) {
     window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(scrub); } }, { passive: true });
@@ -617,7 +622,8 @@ window.__revealsReady = true;
     "uniform sampler2D uSum; uniform int uTW;",
     "uniform vec4 uRect; uniform vec2 uView; uniform float uDpr; uniform float uPad;",
     "uniform int uN; uniform int uNT; uniform int uNR;",
-    "uniform vec4 uLine; uniform float uBeyondRight; uniform float uL; uniform float uM; uniform float uGain;",
+    "uniform vec4 uLine; uniform float uBeyondRight; uniform float uHoriz; uniform float uL; uniform float uM; uniform float uGain;",
+    "vec2 sw(vec2 v){ return uHoriz>0.5 ? v.yx : v; }",
     "out vec4 o;",
     "int wrap(int k){ return k - uN * int(floor(float(k) / float(uN))); }",
     "vec3 S(int k){ return texelFetch(uSum, ivec2(k % uTW, k / uTW), 0).rgb; }",
@@ -644,13 +650,14 @@ window.__revealsReady = true;
     "  int c0=int(floor(fi)); float ac=fi-float(c0); int ic=int(floor(fi+0.5));",
     "  vec3 col=mix(mix(box(c0,w),box(c0+1,w),ac), mix(box(c0,w+1),box(c0+1,w+1),ac), aw);",
     "  float a=I*0.9*uGain;",
-    "  float wy=float(w)/uDpr; bool reach=max(p.y,E.y+wy)>=uLine.y && min(p.y,E.y-wy)<=uLine.z;",
-    "  if(!inside && reach && uLine.w>0.5 && (uBeyondRight>0.5 ? p.x>uLine.x : p.x<uLine.x)){",
+    "  vec2 P=sw(p), Q=sw(E);",
+    "  float wy=float(w)/uDpr; bool reach=max(P.y,Q.y+wy)>=uLine.y && min(P.y,Q.y-wy)<=uLine.z;",
+    "  if(!inside && reach && uLine.w>0.5 && (uBeyondRight>0.5 ? P.x>uLine.x : P.x<uLine.x)){",
     "    float blocked=0.0, jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));",
     "    for(int k=0;k<24;k++){",
     "      int j2=wrap(int(floor(float(ic-w)+float(2*w)*(float(k)+jit)/24.0)));",
-    "      vec2 s=posOf(j2);",
-    "      if((s.x-uLine.x)*(p.x-uLine.x)<0.0){ float tt=(uLine.x-s.x)/(p.x-s.x); float yc=s.y+(p.y-s.y)*tt; if(yc>=uLine.y && yc<=uLine.z) blocked+=1.0; }",
+    "      vec2 s=sw(posOf(j2));",
+    "      if((s.x-uLine.x)*(P.x-uLine.x)<0.0){ float tt=(uLine.x-s.x)/(P.x-s.x); float yc=s.y+(P.y-s.y)*tt; if(yc>=uLine.y && yc<=uLine.z) blocked+=1.0; }",
     "    }",
     "    a*=1.0-blocked/24.0;",
     "  }",
@@ -665,7 +672,7 @@ window.__revealsReady = true;
   var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.remove(); return; }
   gl.useProgram(prog);
-  var U = {}; ["uSum","uTW","uRect","uView","uDpr","uPad","uN","uNT","uNR","uLine","uBeyondRight","uL","uM","uGain"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["uSum","uTW","uRect","uView","uDpr","uPad","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM","uGain"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1i(U.uSum, 0);
   var TW = 1024;
@@ -766,17 +773,26 @@ window.__revealsReady = true;
       var tr = getComputedStyle(s.img).translate || "";
       var key = [vis[0] - mb.left, vis[1] - mb.top, vis[2] - vis[0], vis[3] - vis[1], mb.width, mb.height, dpr].map(function (v) { return Math.round(v * 2); }).join(",") + tr;
       if (key !== s.key) { sample(s, mb, vis, dpr); s.key = key; }
-      var line = [0, 0, 0, 0], beyond = 0;
+      var line = [0, 0, 0, 0], beyond = 0, horiz = 0;
       if (s.text) {
         var tb = s.text.getBoundingClientRect(), ps = getComputedStyle(s.text, "::before");
         if (ps.content !== "none" && ps.display !== "none") {
-          var lw = px(ps.width) || 3, lx = ps.left !== "auto" ? tb.left + px(ps.left) : tb.right - px(ps.right) - lw;
-          line = [lx + lw / 2, tb.top + px(ps.top), tb.bottom - px(ps.bottom), 1];
-          beyond = line[0] > (vis[0] + vis[2]) / 2 ? 1 : 0;
+          var lw = px(ps.width) || 3, lh = px(ps.height) || 3;
+          var lx = ps.left !== "auto" ? tb.left + px(ps.left) : tb.right - px(ps.right) - lw;
+          var ly = tb.top + px(ps.top);
+          if (lw > lh) {
+            horiz = 1;
+            line = [ly + lh / 2, lx, lx + lw, 1];
+            beyond = line[0] > (vis[1] + vis[3]) / 2 ? 1 : 0;
+          } else {
+            line = [lx + lw / 2, ly, tb.bottom - px(ps.bottom), 1];
+            beyond = line[0] > (vis[0] + vis[2]) / 2 ? 1 : 0;
+          }
         }
       }
-      jobs.push({ s: s, vis: vis, line: line, beyond: beyond, L: L, M: M });
-      sig.push(key, s.gain.toFixed(3), [vis[0] - pr.left, vis[1] - pr.top, line[0] - pr.left, line[1] - pr.top, line[2] - pr.top].map(function (v) { return Math.round(v * 2); }).join(","));
+      jobs.push({ s: s, vis: vis, line: line, beyond: beyond, horiz: horiz, L: L, M: M });
+      var la = horiz ? pr.top : pr.left, lb = horiz ? pr.left : pr.top;
+      sig.push(key, s.gain.toFixed(3), [vis[0] - pr.left, vis[1] - pr.top, line[0] - la, line[1] - lb, line[2] - lb].map(function (v) { return Math.round(v * 2); }).join(","));
     });
     sig = sig.join("|");
     var top = -pr.top;                                   // the page's scroll offset
@@ -798,7 +814,7 @@ window.__revealsReady = true;
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.tex);
         gl.uniform4f(U.uRect, vis[0], vis[1], vis[2], vis[3]);
         gl.uniform1i(U.uN, s.n); gl.uniform1i(U.uNT, s.nT); gl.uniform1i(U.uNR, s.nR);
-        gl.uniform4f(U.uLine, line[0], line[1], line[2], line[3]); gl.uniform1f(U.uBeyondRight, j.beyond);
+        gl.uniform4f(U.uLine, line[0], line[1], line[2], line[3]); gl.uniform1f(U.uBeyondRight, j.beyond); gl.uniform1f(U.uHoriz, j.horiz);
         gl.uniform1f(U.uL, j.L); gl.uniform1f(U.uM, j.M); gl.uniform1f(U.uGain, s.gain);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
