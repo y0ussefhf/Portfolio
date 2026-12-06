@@ -504,7 +504,6 @@ html{scroll-behavior:smooth}
 .contact-arrow{display:inline-flex;font-size:0.8em}
 @media (min-width:769px) and (max-width:1100px){.contact-links{grid-template-columns:1fr}}
 .page:has(.is-hot) :is(.about,.experience,.intro):not(.is-hot){filter:brightness(0.78)}
-@media (max-width:1100px){.nav-glass__tint{background:rgba(20,10,5,0.93)}}
 :root{--hero:min(92vh,56.25vw)}
 #main{scroll-margin-top:var(--nav)}
 #main:focus{outline:none}
@@ -1025,5 +1024,3 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 .hero-film,.tile-gt002,.split-media,.concept-tile{z-index:3}
 .split-link{z-index:4}
 @media (max-width:768px){.split-niko .split-copy-right{align-items:flex-end;text-align:right}}
-.nav > .nav-grain{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:overlay;opacity:0.11}
-.nav-grain-sheet{position:absolute}

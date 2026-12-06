@@ -193,11 +193,18 @@ window.__revealsReady = true;
       els.forEach(function (el) { el.classList.add("is-in"); });
       return;
     }
+    function show(el) {
+      var img = el.querySelector("img"), done = false;
+      function go() { if (!done) { done = true; el.classList.add("is-in"); } }
+      if (!img) return go();
+      setTimeout(go, 1200);
+      warm(img).then(go, go);
+    }
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
-        e.target.classList.add("is-in");
         io.unobserve(e.target);
+        show(e.target);
       });
     }, { rootMargin: "0px 0px -3% 0px", threshold: 0.08 });
     var pending = [];
@@ -223,6 +230,26 @@ window.__revealsReady = true;
     window.addEventListener("resize", revealAtEnd);
     window.addEventListener("load", revealAtEnd);
   }
+  function warm(img) {
+    if (img.loading === "lazy") img.loading = "eager";
+    if (img.decode) return img.decode();
+    return new Promise(function (r) {
+      if (img.complete) return r();
+      img.addEventListener("load", r); img.addEventListener("error", r);
+    });
+  }
+  function preload() {
+    var c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""))) return;
+    var queue = Array.prototype.slice.call(document.querySelectorAll('img[loading="lazy"]'));
+    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 200); };
+    (function next() {
+      var img = queue.shift();
+      if (!img) return;
+      idle(function () { warm(img).then(next, next); });
+    })();
+  }
+  window.addEventListener("load", function () { setTimeout(preload, 600); });
   function safeInit() {
     try { initReveals(); }
     catch (e) { document.documentElement.classList.add("reveals-failed"); }
@@ -716,8 +743,10 @@ window.__revealsReady = true;
   }
   var last = 0;
   var drawnSig = "", drawnTop = 0, drawnPad = 0;
+  var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
   function frame(now) {
     var dpr = window.devicePixelRatio || 1, vw = window.innerWidth, vh = window.innerHeight;
+    if (coarse) dpr = Math.min(dpr, 1.5);
     var pad = Math.round(vh * 0.4), ch = vh + 2 * pad;
     var W = Math.round(vw * dpr), H = Math.round(ch * dpr);
     var pr = page.getBoundingClientRect();
