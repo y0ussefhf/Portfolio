@@ -1312,14 +1312,20 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
   .concepts-grid{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
     padding:0 var(--gut);scroll-padding:0 var(--gut);scrollbar-width:none}
   .concepts-grid::-webkit-scrollbar{display:none}
-  .concepts-grid .concept-tile{flex:0 0 80%;min-width:0;height:auto;aspect-ratio:4/3;scroll-snap-align:center;scale:0.9;filter:brightness(0.62);
-    transition:scale var(--ease),filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
-  .page .concepts-grid .concept-tile.is-front,.page:has(.is-hot) .concepts-grid .concept-tile.is-front{scale:1;filter:none}
+  .concepts-grid .concept-tile{flex:0 0 80%;min-width:0;height:auto;aspect-ratio:4/3;scroll-snap-align:center}
+  .concepts-grid .concept-tile,.js .concepts-grid .concept-tile[data-reveal]{
+    transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+  /* Each car's size and light follow its distance from the centre (--f, 0 to 1, set by
+     script.js on every scrolled frame), so the cars move with the finger and the snap
+     instead of switching state and catching up. */
+  .page .concepts-grid .concept-tile.concept-tile,.page:has(.is-hot) .concepts-grid .concept-tile.concept-tile{
+    scale:calc(0.9 + 0.1 * var(--f,0));filter:brightness(calc(0.62 + 0.38 * var(--f,0)))}
 }
 @media (hover:none) and (prefers-reduced-motion:reduce),(max-width:768px) and (prefers-reduced-motion:reduce){
   .split :is(.fill,.split-media-shade){clip-path:none!important}
   .split .split-copy{translate:none!important}
-  .concepts-grid .concept-tile{scale:1;transition:none}
+  .concepts-grid .concept-tile{transition:none}
+  .page .concepts-grid .concept-tile.concept-tile,.page:has(.is-hot) .concepts-grid .concept-tile.concept-tile{scale:1}
 }
 
 /* --- Third critique fixes, 5 Dec 2026 --------------------------------------------- */
@@ -1443,10 +1449,10 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
   .split-copy-right{padding-right:calc(var(--off) * 2.4)}
 }
 @media (max-width:768px){.split{--line-gap:9px}}
-/* On narrow phones ASTON stacks its words under the photo and left-aligns them: its
-   line moves to their left, like Origins. */
+/* On narrow phones ASTON and Origins stack their words under the photo, so the line
+   lies across the top of the words, between them and the photo. */
 @media (max-width:599px){
-  .split-right:not(.split-niko) .split-copy-right .split-text::before{right:auto;left:calc(-1 * var(--line-gap))}
+  :is(.split-right,.split-left):not(.split-daftpunk) .split-text::before{left:0;right:auto;width:100%;top:calc(-1 * var(--line-gap) - 3px);bottom:auto;height:3px}
 }
 
 /* --- Fourth critique fixes, 5 Dec 2026 --------------------------------------------- */
