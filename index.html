@@ -28,6 +28,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
 <script>
 document.documentElement.classList.add("js");
+try {
+  if (!sessionStorage.getItem("opened") && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    document.documentElement.classList.add("opening", "is-curtain");
+    setTimeout(function () { if (!window.__opened) document.documentElement.classList.remove("opening", "is-curtain"); }, 7000);
+  }
+} catch (e) {}
 setTimeout(function () {
   if (window.__revealsReady) return;
   document.documentElement.classList.add("reveals-failed");
@@ -78,6 +84,46 @@ setTimeout(function () {
 </script>
 </head>
 <body>
+<div class="opener" aria-hidden="true"><svg class="opener-logo" viewBox="0 0 651 1020" fill="none" aria-hidden="true"><g class="lg-mix"><g class="lg-ch lg-r"><path class="lg-s0" style="animation-delay:0.000s" d="M10 28L641 28"/><path class="lg-s1" style="animation-delay:0.080s" d="M623 10L623 1010"/><path class="lg-s2" style="animation-delay:0.160s" d="M641 992L10 992"/><path class="lg-s3" style="animation-delay:0.240s" d="M28 1010L28 10"/><path class="lg-s4" style="animation-delay:0.300s" d="M-1281 -1740L28 28C253 332 461 412 623 392L921 355"/><path class="lg-s5" style="animation-delay:0.420s" d="M623 392L28 992"/></g><g class="lg-ch lg-g"><path class="lg-s0" style="animation-delay:0.030s" d="M10 28L641 28"/><path class="lg-s1" style="animation-delay:0.110s" d="M623 10L623 1010"/><path class="lg-s2" style="animation-delay:0.190s" d="M641 992L10 992"/><path class="lg-s3" style="animation-delay:0.270s" d="M28 1010L28 10"/><path class="lg-s4" style="animation-delay:0.330s" d="M-1281 -1740L28 28C253 332 461 412 623 392L921 355"/><path class="lg-s5" style="animation-delay:0.450s" d="M623 392L28 992"/></g><g class="lg-ch lg-b"><path class="lg-s0" style="animation-delay:0.060s" d="M10 28L641 28"/><path class="lg-s1" style="animation-delay:0.140s" d="M623 10L623 1010"/><path class="lg-s2" style="animation-delay:0.220s" d="M641 992L10 992"/><path class="lg-s3" style="animation-delay:0.300s" d="M28 1010L28 10"/><path class="lg-s4" style="animation-delay:0.360s" d="M-1281 -1740L28 28C253 332 461 412 623 392L921 355"/><path class="lg-s5" style="animation-delay:0.480s" d="M623 392L28 992"/></g></g></svg></div>
+<script>
+(function () {
+  var root = document.documentElement;
+  if (!root.classList.contains("opening")) return;
+  var op = document.querySelector(".opener");
+  try { sessionStorage.setItem("opened", "1"); } catch (e) {}
+  var keys = { " ": 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
+  function block(e) { if (e.type !== "keydown" || keys[e.key]) e.preventDefault(); }
+  ["wheel", "touchmove", "keydown"].forEach(function (t) { window.addEventListener(t, block, { passive: false }); });
+  var dom = new Promise(function (r) { if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r); });
+  var playing = false, settled = false, ready = false;
+  function play() {
+    if (playing) return;
+    playing = true;
+    op.classList.add("is-playing");
+    setTimeout(function () { settled = true; check(); }, 1850);
+  }
+  dom.then(function () { requestAnimationFrame(play); });
+  setTimeout(play, 700);
+  var font = document.fonts && document.fonts.load ? document.fonts.load('900 48px "Archivo"') : Promise.resolve();
+  Promise.all([font.catch(function () {}), dom.then(function () {
+    var img = document.querySelector(".hero-film img");
+    return img && img.decode ? img.decode().catch(function () {}) : null;
+  })]).then(function () { ready = true; check(); });
+  setTimeout(function () { ready = true; check(); }, 4500);
+  function check() { if (ready && settled && !window.__opened) lift(); }
+  function lift() {
+    window.__opened = true;
+    ["wheel", "touchmove", "keydown"].forEach(function (t) { window.removeEventListener(t, block, { passive: false }); });
+    op.classList.add("is-up");
+    root.classList.remove("is-curtain");
+    setTimeout(function () {
+      var els = document.querySelectorAll(".intro [data-reveal]");
+      for (var i = 0; i < els.length; i++) els[i].classList.add("is-in");
+      op.remove(); root.classList.remove("opening");
+    }, 2200);
+  }
+})();
+</script>
 <a href="#main" class="skip-link">Skip to content</a>
 <div class="page" id="top">
   <div class="grain"></div>
@@ -117,7 +163,7 @@ setTimeout(function () {
     <button type="button" class="hero-pause" aria-label="Pause the film" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"></path></svg></button>
   </header>
   <section class="intro">
-    <h1 class="intro-name" data-reveal>YOUSSEF HESHAM</h1>
+    <h1 class="intro-name" data-reveal><span class="intro-name-line">YOUSSEF HESHAM</span></h1>
     <a href="https://www.behance.net/youssefhf" target="_blank" rel="noopener noreferrer" class="archive-btn" data-reveal style="--d:60ms">Full archive <span class="archive-btn-where">on Behance</span> <span class="ar" aria-hidden="true"></span><span class="sr-only"> (opens in a new tab)</span></a>
     <div class="intro-tag" data-reveal style="--d:80ms"><span>AUTOMOTIVE CGI<i> ·</i></span> <span>PRODUCT VISUALIZATION<i> ·</i></span> <span>CONCEPT DESIGN</span></div>
     <div class="intro-row" data-reveal style="--d:160ms">
