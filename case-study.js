@@ -35,8 +35,8 @@
     box.classList.remove("is-watching", "is-playing");
     pause.hidden = true;
     if (held) hold(false);
-    if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true, true);
+    if (frame) frame.remove();
+    frame = null;
   }
   function watch() {
     watching = true;
@@ -88,8 +88,6 @@
       else if (!watching && !held) tell("play");
     }, { threshold: [0, 0.15, 0.3] }).observe(box);
   }
-  if (calm) return;
-  load(true);
 })();
 window.__revealsReady = true;
 (function () {

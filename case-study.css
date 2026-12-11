@@ -234,3 +234,4 @@ body{font-family:'Outfit',sans-serif}
 .grain{filter:none}
 .grain{z-index:2}
 .film,.inversion-tile{z-index:3}
+picture{display:contents}

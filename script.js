@@ -37,8 +37,8 @@
     pause.hidden = true;
     if (closeBtn) closeBtn.hidden = true;
     if (held) hold(false);
-    if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true, true);
+    if (frame) frame.remove();
+    frame = null;
   }
   function nudge(n) {
     setTimeout(function () {
@@ -113,10 +113,6 @@
       else if (!watching && !held) tell("play");
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
-  if (calm) return;
-  var net = navigator.connection;
-  if (net && /(^|-)2g$/.test(net.effectiveType || "")) return;
-  load(true);
 })();
 function initNavState() {
   var links = Array.prototype.slice.call(document.querySelectorAll(".nav-links a[href^='#']"));
