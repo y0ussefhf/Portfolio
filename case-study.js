@@ -1,7 +1,7 @@
-// GT-002 case study. The film works like the homepage: it plays muted and looping
-// from the still (its frame at 11 seconds), so the picture simply starts to move.
-// Play opens it from the beginning with sound and Vimeo's own controls; when it
-// ends, the quiet loop comes back. If Vimeo is blocked, Play goes to Behance.
+// GT-002 case study. The film works like the homepage: it never starts by itself,
+// so a visitor on mobile data is not charged for a film they did not ask for. Play
+// opens it from the beginning with sound and Vimeo's own controls; when it ends,
+// the still comes back. If Vimeo is blocked, Play goes to Behance.
 (function () {
   var box = document.getElementById("film");
   var play = box && box.querySelector(".film-play"), pause = box && box.querySelector(".film-pause");
@@ -40,8 +40,8 @@
     box.classList.remove("is-watching", "is-playing");
     pause.hidden = true;
     if (held) hold(false);
-    if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true, true);
+    if (frame) frame.remove();
+    frame = null;
   }
   function watch() {
     watching = true;
@@ -96,8 +96,6 @@
       else if (!watching && !held) tell("play");
     }, { threshold: [0, 0.15, 0.3] }).observe(box);
   }
-  if (calm) return;
-  load(true);
 })();
 
 // Scroll reveals, the same as the homepage: each piece slides in once, from the

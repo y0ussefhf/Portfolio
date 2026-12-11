@@ -1541,24 +1541,33 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 .opening .opener{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:var(--ground);
   transition:transform 0.9s cubic-bezier(0.76,0,0.24,1);will-change:transform}
 .opener.is-up{transform:translate3d(-101%,0,0)}
-.opener-logo{height:clamp(140px,30vh,300px);width:auto;overflow:visible}
-.lg-mix{isolation:isolate}.lg-ch{mix-blend-mode:screen}
-.lg-r{stroke:#ff0000}.lg-g{stroke:#00ff00}.lg-b{stroke:#0000ff}
+/* The logo is plain boxes (and one small drawing for the curve), each moved only by
+   transform, so the browser runs every move on the compositor and the page's own
+   start-up work can never make it stutter. Bars slide in along their own length;
+   the curve flies in whole along its opening direction. */
+.opener-logo{position:relative;height:clamp(140px,30vh,300px);aspect-ratio:651/1020}
+@media (max-width:768px){.opener-logo{height:min(18vh,170px)}}
+.lg-mix{position:absolute;inset:0;isolation:isolate}
+.lg-ch{position:absolute;inset:0;mix-blend-mode:screen}
+.lg-bar{position:absolute;display:block;transform-origin:0 50%;will-change:transform}
+.lg-ch svg{position:absolute;width:100%;height:100%;overflow:visible;will-change:transform}
+.lg-r .lg-bar{background:#ff0000}.lg-g .lg-bar{background:#00ff00}.lg-b .lg-bar{background:#0000ff}
+.lg-r path{stroke:#ff0000}.lg-g path{stroke:#00ff00}.lg-b path{stroke:#0000ff}
 .opener.is-playing .lg-r{animation:lg-fr 1.9s ease-out both}
 .opener.is-playing .lg-b{animation:lg-fb 1.9s ease-out both}
-@keyframes lg-fr{0%,55%{transform:translate(-10px,0)}to{transform:none}}
-@keyframes lg-fb{0%,55%{transform:translate(10px,0)}to{transform:none}}
-.lg-s0{stroke-width:36;transform:translate(-9000px,-0px)}@keyframes lg-k0{to{transform:none}}
+@keyframes lg-fr{0%,55%{transform:translateX(-1.5%)}to{transform:none}}
+@keyframes lg-fb{0%,55%{transform:translateX(1.5%)}to{transform:none}}
+.lg-s0{left:1.536%;top:0.980%;width:96.928%;height:3.529%;transform:rotate(0.00deg) translateX(-1300%)}@keyframes lg-k0{to{transform:rotate(0.00deg)}}
+.lg-s1{left:95.699%;top:-0.784%;width:153.610%;height:3.529%;transform:rotate(90.00deg) translateX(-1300%)}@keyframes lg-k1{to{transform:rotate(90.00deg)}}
+.lg-s2{left:98.464%;top:95.490%;width:96.928%;height:3.529%;transform:rotate(180.00deg) translateX(-1300%)}@keyframes lg-k2{to{transform:rotate(180.00deg)}}
+.lg-s3{left:4.301%;top:97.255%;width:153.610%;height:3.529%;transform:rotate(-90.00deg) translateX(-1300%)}@keyframes lg-k3{to{transform:rotate(-90.00deg)}}
+.lg-s4{inset:0;transform:translate(-822%,-709%)}@keyframes lg-k4{to{transform:none}}
+.lg-s5{left:95.699%;top:37.255%;width:129.800%;height:2.353%;transform:rotate(134.76deg) translateX(-1300%)}@keyframes lg-k5{to{transform:rotate(134.76deg)}}
 .opener.is-playing .lg-s0{animation:lg-k0 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
-.lg-s1{stroke-width:36;transform:translate(-0px,-9000px)}@keyframes lg-k1{to{transform:none}}
 .opener.is-playing .lg-s1{animation:lg-k1 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
-.lg-s2{stroke-width:36;transform:translate(9000px,-0px)}@keyframes lg-k2{to{transform:none}}
 .opener.is-playing .lg-s2{animation:lg-k2 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
-.lg-s3{stroke-width:36;transform:translate(-0px,9000px)}@keyframes lg-k3{to{transform:none}}
 .opener.is-playing .lg-s3{animation:lg-k3 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
-.lg-s4{stroke-width:24;stroke-dasharray:730.4 3530;stroke-dashoffset:730.4}@keyframes lg-k4{to{stroke-dashoffset:-2200}}
 .opener.is-playing .lg-s4{animation:lg-k4 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
-.lg-s5{stroke-width:24;transform:translate(6337px,-6391px)}@keyframes lg-k5{to{transform:none}}
 .opener.is-playing .lg-s5{animation:lg-k5 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
 .intro-name-line{display:block}
 /* While the opener runs, it owns the intro's entrance instead of the scroll reveal. */
@@ -1570,3 +1579,7 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 .opening .intro > .intro-tag{--od:0.7s}
 .opening .intro > .intro-row{--od:0.8s}
 .opening.is-curtain .intro > :not(.intro-name){opacity:0;transform:translate3d(0,14px,0)}
+
+/* Photographs come as <picture>: JPEG XL, with a low-resolution JPEG for browsers without it. The wrapper makes no box of
+   its own, so every rule written for the image still lays it out as before. */
+picture{display:contents}

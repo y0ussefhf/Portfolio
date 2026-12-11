@@ -348,3 +348,6 @@ body{font-family:'Outfit',sans-serif}
 .grain{z-index:2}
 .film,.inversion-tile{z-index:3}
 
+/* Photographs come as <picture>: JPEG XL, with a low-resolution JPEG for browsers without it. The wrapper makes no box of
+   its own, so every rule written for the image still lays it out as before. */
+picture{display:contents}

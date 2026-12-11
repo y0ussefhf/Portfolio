@@ -1,7 +1,9 @@
-// The GT-002 film, from Vimeo, is the first thing on the page. It plays muted and
-// looping behind the hero link. Choosing to watch it opens the whole frame, starts
-// from the beginning with sound and hands over Vimeo's own controls. The still is
-// underneath the whole time, so a slow or blocked player never leaves a hole.
+// The GT-002 film, from Vimeo, is the first thing on the page. It never starts by
+// itself: a film playing on arrival costs a visitor on mobile data real money, so
+// the still stands until someone chooses to watch. Watching opens the whole frame,
+// starts from the beginning with sound and hands over Vimeo's own controls; closing
+// it returns to the still. The still is underneath the whole time, so a slow or
+// blocked player never leaves a hole.
 (function () {
   var hero = document.querySelector(".hero-film");
   var link = hero && hero.querySelector(".hero-link"), pause = hero && hero.querySelector(".hero-pause");
@@ -44,8 +46,8 @@
     pause.hidden = true;
     if (closeBtn) closeBtn.hidden = true;
     if (held) hold(false);
-    if (calm) { if (frame) frame.remove(); frame = null; return; }
-    load(true, true);
+    if (frame) frame.remove();
+    frame = null;
   }
   // Some browsers refuse to start a film by themselves (battery saver, a setting).
   // Ask again, and if nothing has moved by then, show Vimeo's player and its button.
@@ -128,11 +130,6 @@
       else if (!watching && !held) tell("play");
     }, { threshold: [0, 0.15, 0.3] }).observe(hero);
   }
-  if (calm) return;
-  // On a very slow connection the still stays; the film is one tap away.
-  var net = navigator.connection;
-  if (net && /(^|-)2g$/.test(net.effectiveType || "")) return;
-  load(true);
 })();
 
 
