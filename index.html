@@ -87,41 +87,66 @@ setTimeout(function () {
 <div class="opener" aria-hidden="true"><div class="opener-logo" aria-hidden="true"><div class="lg-mix"><div class="lg-ch lg-r"><i style="animation-delay:0.00s" class="lg-bar lg-s0"></i><i style="animation-delay:0.08s" class="lg-bar lg-s1"></i><i style="animation-delay:0.16s" class="lg-bar lg-s2"></i><i style="animation-delay:0.24s" class="lg-bar lg-s3"></i><svg style="animation-delay:0.30s" class="lg-s4" viewBox="0 0 651 1020" fill="none"><path d="M28 28C253 332 461 412 623 392" stroke-width="24"/></svg><i style="animation-delay:0.42s" class="lg-bar lg-s5"></i></div><div class="lg-ch lg-g"><i style="animation-delay:0.03s" class="lg-bar lg-s0"></i><i style="animation-delay:0.11s" class="lg-bar lg-s1"></i><i style="animation-delay:0.19s" class="lg-bar lg-s2"></i><i style="animation-delay:0.27s" class="lg-bar lg-s3"></i><svg style="animation-delay:0.33s" class="lg-s4" viewBox="0 0 651 1020" fill="none"><path d="M28 28C253 332 461 412 623 392" stroke-width="24"/></svg><i style="animation-delay:0.45s" class="lg-bar lg-s5"></i></div><div class="lg-ch lg-b"><i style="animation-delay:0.06s" class="lg-bar lg-s0"></i><i style="animation-delay:0.14s" class="lg-bar lg-s1"></i><i style="animation-delay:0.22s" class="lg-bar lg-s2"></i><i style="animation-delay:0.30s" class="lg-bar lg-s3"></i><svg style="animation-delay:0.36s" class="lg-s4" viewBox="0 0 651 1020" fill="none"><path d="M28 28C253 332 461 412 623 392" stroke-width="24"/></svg><i style="animation-delay:0.48s" class="lg-bar lg-s5"></i></div></div></div></div>
 <script>
 (function () {
-  var root = document.documentElement;
-  if (!root.classList.contains("opening")) return;
-  var op = document.querySelector(".opener");
-  try { sessionStorage.setItem("opened", "1"); } catch (e) {}
+  var root = document.documentElement, op = document.querySelector(".opener"), busy = false;
   var keys = { " ": 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
   function block(e) { if (e.type !== "keydown" || keys[e.key]) e.preventDefault(); }
-  ["wheel", "touchmove", "keydown"].forEach(function (t) { window.addEventListener(t, block, { passive: false }); });
-  var dom = new Promise(function (r) { if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r); });
-  var playing = false, settled = false, ready = false;
-  function play() {
-    if (playing) return;
-    playing = true;
-    op.classList.add("is-playing");
-    setTimeout(function () { settled = true; check(); }, 1850);
+  function lock(on) {
+    ["wheel", "touchmove", "keydown"].forEach(function (t) { window[on ? "addEventListener" : "removeEventListener"](t, block, { passive: false }); });
   }
-  dom.then(function () { requestAnimationFrame(play); });
-  setTimeout(play, 700);
-  var font = document.fonts && document.fonts.load ? document.fonts.load('900 48px "Archivo"') : Promise.resolve();
-  Promise.all([font.catch(function () {}), dom.then(function () {
-    var img = document.querySelector(".hero-film img");
-    return img && img.decode ? img.decode().catch(function () {}) : null;
-  })]).then(function () { ready = true; check(); });
-  setTimeout(function () { ready = true; check(); }, 4500);
-  function check() { if (ready && settled && !window.__opened) lift(); }
+  function play(then) { op.classList.add("is-playing"); setTimeout(then, 1850); }
   function lift() {
     window.__opened = true;
-    ["wheel", "touchmove", "keydown"].forEach(function (t) { window.removeEventListener(t, block, { passive: false }); });
+    lock(false);
     op.classList.add("is-up");
     root.classList.remove("is-curtain");
     setTimeout(function () {
       var els = document.querySelectorAll(".intro [data-reveal]");
       for (var i = 0; i < els.length; i++) els[i].classList.add("is-in");
-      op.remove(); root.classList.remove("opening");
+      root.classList.remove("opening");
+      op.classList.remove("is-up", "is-playing");
+      busy = false;
     }, 2200);
   }
+  if (root.classList.contains("opening")) {
+    busy = true;
+    try { sessionStorage.setItem("opened", "1"); } catch (e) {}
+    lock(true);
+    var dom = new Promise(function (r) { if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r); });
+    var started = false, settled = false, ready = false;
+    var check = function () { if (ready && settled && !window.__opened) lift(); };
+    var start = function () { if (started) return; started = true; play(function () { settled = true; check(); }); };
+    dom.then(function () { requestAnimationFrame(start); });
+    setTimeout(start, 700);
+    var font = document.fonts && document.fonts.load ? document.fonts.load('900 48px "Archivo"') : Promise.resolve();
+    Promise.all([font.catch(function () {}), dom.then(function () {
+      var img = document.querySelector(".hero-film img");
+      return img && img.decode ? img.decode().catch(function () {}) : null;
+    })]).then(function () { ready = true; check(); });
+    setTimeout(function () { ready = true; check(); }, 4500);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".nav .logo");
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    lock(true);
+    op.classList.add("is-off");
+    root.classList.add("opening");
+    op.getBoundingClientRect();
+    op.classList.remove("is-off");
+    op.classList.add("is-in");
+    setTimeout(function () {
+      op.classList.remove("is-in");
+      root.classList.add("is-curtain");
+      var close = document.querySelector(".hero-film.is-watching .hero-close");
+      if (close) close.click();
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      play(lift);
+    }, 620);
+  });
 })();
 </script>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -233,7 +258,7 @@ setTimeout(function () {
           <a href="https://www.behance.net/gallery/171923157/S-1002-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="S-1002 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="tile-arrow-label">Behance</span><span class="ar"></span></span></a>
         </div>
         <div class="concept-tile concept-tile-ls" data-reveal style="--d:180ms">
-          <picture><source type="image/jxl" srcset="uploads/jxl/ls1001-800.jxl 800w, uploads/jxl/ls1001-500.jxl 500w" sizes="(max-width:768px) 70vw, 34vw"><img class="tile-img" src="uploads/lo/ls1001.jpg" alt="LS-1001 concept car in black, rear view under an overcast sky" style="object-position:center 58%" loading="lazy" decoding="async"></picture>
+          <picture><source type="image/jxl" srcset="uploads/jxl/ls1001-800.jxl 800w, uploads/jxl/ls1001-500.jxl 500w" sizes="(max-width:768px) 70vw, 48vw"><img class="tile-img" src="uploads/lo/ls1001.jpg" alt="LS-1001 concept car in black, rear view under an overcast sky" style="object-position:center 58%" loading="lazy" decoding="async"></picture>
           <h3 class="concept-label">LS-1001</h3>
           <a href="https://www.behance.net/gallery/205306535/LS-1001-Automotive-Concept-Design-CGI" target="_blank" rel="noopener noreferrer" class="tile-link" aria-label="LS-1001 on Behance (opens in a new tab)"><span class="tile-arrow" aria-hidden="true"><span class="tile-arrow-label">Behance</span><span class="ar"></span></span></a>
         </div>

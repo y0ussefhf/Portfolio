@@ -130,3 +130,11 @@ window.__revealsReady = true;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safe);
   else safe();
 })();
+(function () {
+  var name = document.querySelector(".nav .logo");
+  if (!name) return;
+  name.addEventListener("click", function (e) {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    try { sessionStorage.removeItem("opened"); } catch (x) {}
+  });
+})();
