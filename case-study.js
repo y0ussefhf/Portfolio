@@ -144,3 +144,13 @@ window.__revealsReady = true;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safe);
   else safe();
 })();
+
+// The name in the bar goes home, and the home page's opener plays on arrival.
+(function () {
+  var name = document.querySelector(".nav .logo");
+  if (!name) return;
+  name.addEventListener("click", function (e) {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    try { sessionStorage.removeItem("opened"); } catch (x) {}
+  });
+})();
