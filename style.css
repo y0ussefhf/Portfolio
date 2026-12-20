@@ -1592,3 +1592,15 @@ picture{display:contents}
    Its strength is in the picture itself. The bar's strip carries its own. */
 .grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
 .grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+/* Plainer marks (20 Dec 2026). Roles and disciplines are a sentence with commas, not
+   words between dots. A photograph carries nothing at rest; lit, it says where it goes. */
+.split-roles{gap:4px 0.4em}
+.split-roles li{display:block}
+.split-roles li::before{content:none}
+.split-roles li:not(:last-child)::after{content:","}
+@media (min-width:769px){.split-roles,.split-roles.is-wrapping{gap:4px 0.32em}}
+.intro-tag i{color:inherit}
+.tile-arrow{opacity:0;padding-inline:0.7em}
+:is(.split,.concept-tile,.tile-gt002):is(.is-hot,:has(:focus-visible)) .tile-arrow{opacity:1}
+:is(.split,.concept-tile,.tile-gt002):is(.is-hot,:has(:focus-visible)) .tile-arrow-label{margin-right:0}
