@@ -82,6 +82,13 @@
       play.focus({ preventScroll: true });
     }
   });
+  // Reaching for the film opens the connections it will need, so it starts as fast as
+  // if the page had opened them on arrival, at no cost to everyone who never plays it.
+  function warm() {
+    play.removeEventListener("pointerenter", warm); play.removeEventListener("focus", warm);
+    [V, "https://f.vimeocdn.com"].forEach(function (u) { var l = document.createElement("link"); l.rel = "preconnect"; l.href = u; document.head.appendChild(l); });
+  }
+  play.addEventListener("pointerenter", warm); play.addEventListener("focus", warm);
   play.addEventListener("click", function (e) {
     if (play.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
