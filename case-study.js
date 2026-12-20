@@ -75,6 +75,11 @@
       play.focus({ preventScroll: true });
     }
   });
+  function warm() {
+    play.removeEventListener("pointerenter", warm); play.removeEventListener("focus", warm);
+    [V, "https://f.vimeocdn.com"].forEach(function (u) { var l = document.createElement("link"); l.rel = "preconnect"; l.href = u; document.head.appendChild(l); });
+  }
+  play.addEventListener("pointerenter", warm); play.addEventListener("focus", warm);
   play.addEventListener("click", function (e) {
     if (play.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();

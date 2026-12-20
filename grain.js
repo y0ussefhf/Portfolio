@@ -1,60 +1,120 @@
 (function () {
   var g = document.querySelector(".grain");
-  if (!g || !document.createElement("canvas").getContext) return;
+  if (!g) return;
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var dpr = Math.min(2, window.devicePixelRatio || 1);
-  var S = 256, N = Math.round(S * dpr);
-  function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73; }
-  function field(n) {
-    var f = new Float32Array(n * n);
-    for (var i = 0; i < f.length; i++) f[i] = gauss();
-    return function (x, y) {
-      x = x * n / N; y = y * n / N;
-      var x0 = Math.floor(x), y0 = Math.floor(y), tx = x - x0, ty = y - y0;
-      var a = f[(y0 % n) * n + (x0 % n)], b = f[(y0 % n) * n + ((x0 + 1) % n)];
-      var c = f[((y0 + 1) % n) * n + (x0 % n)], d = f[((y0 + 1) % n) * n + ((x0 + 1) % n)];
-      return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty;
+  var STRENGTH = parseFloat(getComputedStyle(g).opacity) || 0.11;
+  var VS = "#version 300 es\nvoid main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.0-1.0,0.0,1.0);}";
+  var FS = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform sampler2D uSeed, uSlow; uniform float uT; uniform vec2 uOff; uniform float uDens; uniform float uBar; out vec4 o;",
+    "void main(){",
+    "  ivec2 p=ivec2(gl_FragCoord.xy+uOff);",
+    "  vec4 a=texelFetch(uSeed, p&511, 0), c=texelFetch(uSlow, (p+ivec2(173,291))&511, 0);",
+    "  vec3 w=abs(fract(vec3(a.xy,c.w)+uT*(5.0+9.0*a.zwx))*4.0-2.0)-1.0;",
+    "  float v=((w.x+w.y+w.z)*0.9*0.98 + (c.x-0.5)*1.0)*46.0/255.0;",
+    "  vec3 n=vec3(v)+vec3((c.y-0.5)*0.11,0.0,(c.z-0.5)*0.11);",
+    "  if(uBar<=0.0){ o=vec4((0.5+n)*uDens,uDens); return; }",
+    "  vec3 k=2.0*n*uDens; float th=0.22*uDens;",
+    "  o=vec4(th*(0.5+n)+max(k,0.0)*uBar*vec3(1.0,0.62,0.4), th+max(-k.g,0.0));",
+    "}"].join("\n");
+  var seed = new Uint8Array(512 * 512 * 4);
+  for (var i = 0; i < seed.length; i += 65536) crypto.getRandomValues(seed.subarray(i, i + 65536));
+  var slow512 = null;
+  function slowPart() {
+    var out = new Uint8Array(512 * 512 * 4);
+    [[0, 197], [1, 128], [2, 128]].forEach(function (f) {
+      var ch = f[0], m = f[1], k = m / 512, at = function (x, y) { return seed[((y % m) * 512 + (x % m)) * 4 + ch]; };
+      for (var y = 0; y < 512; y++) {
+        var fy = y * k, y0 = fy | 0, ty = fy - y0;
+        for (var x = 0; x < 512; x++) {
+          var fx = x * k, x0 = fx | 0, tx = fx - x0;
+          var p = at(x0, y0), q = at(x0 + 1, y0), r = at(x0, y0 + 1), u = at(x0 + 1, y0 + 1);
+          out[(y * 512 + x) * 4 + ch] = (p + (q - p) * tx) * (1 - ty) + (r + (u - r) * tx) * ty;
+        }
+      }
+    });
+    for (var j = 3; j < out.length; j += 4) out[j] = seed[out.length - 1 - j];
+    return out;
+  }
+  function layer(cv, bar) {
+    var gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+    if (!gl) return null;
+    function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    slow512 = slow512 || slowPart();
+    [seed, slow512].forEach(function (data, unit) {
+      gl.activeTexture(unit ? gl.TEXTURE1 : gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    });
+    gl.uniform1i(gl.getUniformLocation(pr, "uSlow"), 1);
+    var uT = gl.getUniformLocation(pr, "uT"), uOff = gl.getUniformLocation(pr, "uOff"), uDens = gl.getUniformLocation(pr, "uDens"), uBar = gl.getUniformLocation(pr, "uBar");
+    return {
+      size: function (w, h, ox, oy) {
+        if (cv.width !== w) cv.width = w;
+        if (cv.height !== h) cv.height = h;
+        gl.viewport(0, 0, w, h); gl.uniform2f(uOff, ox, oy); gl.uniform1f(uBar, bar ? 0.11 : 0);
+      },
+      draw: function (t, dens, bands) {
+        gl.uniform1f(uT, t); gl.uniform1f(uDens, dens);
+        if (!bands) { gl.disable(gl.SCISSOR_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); return; }
+        gl.enable(gl.SCISSOR_TEST);
+        bands.forEach(function (b) { gl.scissor(0, cv.height - b[1], cv.width, b[1] - b[0]); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+      }
     };
   }
-  var cv = document.createElement("canvas");
-  cv.width = cv.height = N;
-  var ctx = cv.getContext("2d"), img = ctx.createImageData(N, N), d = img.data;
-  var clump = field(Math.round(N / 2.6)), dyeR = field(Math.round(N / 4)), dyeB = field(Math.round(N / 4));
-  for (var y = 0; y < N; y++) {
-    for (var x = 0; x < N; x++) {
-      var v = 0.9 * gauss() + 0.3 * clump(x, y);
-      var base = 128 + v * 46;
-      var o = (y * N + x) * 4;
-      d[o] = base + dyeR(x, y) * 7;
-      d[o + 1] = base;
-      d[o + 2] = base + dyeB(x, y) * 7;
-      d[o + 3] = 255;
+  var page = document.createElement("canvas"), main = layer(page, false), barCv = null, bar = null;
+  if (!main) { still(); return; }
+  page.className = "grain grain-live";
+  page.setAttribute("aria-hidden", "true");
+  g.parentNode.replaceChild(page, g);
+  var glass = document.querySelector(".nav .nav-glass"), nav = glass && glass.parentNode;
+  if (glass) {
+    barCv = document.createElement("canvas");
+    barCv.className = "grain-bar";
+    barCv.setAttribute("aria-hidden", "true");
+    bar = layer(barCv, true);
+    if (bar) glass.appendChild(barCv);
+  }
+  var wide = document.querySelectorAll(".hero-film, .tile-gt002, .concepts-grid, .film, .inversion-tile"), density = 1;
+  function bands() {
+    var H = page.height, out = [[0, H]], vw = document.documentElement.clientWidth;
+    for (var i = 0; i < wide.length; i++) {
+      var r = wide[i].getBoundingClientRect();
+      if (r.left > 1 || r.right < vw - 1) continue;
+      var a = Math.ceil((r.top - barH + 160) * density), b = Math.floor((r.bottom - barH - 160) * density);
+      if (b - a < 40 || b <= 0 || a >= H) continue;
+      var last = out.pop();
+      if (a > last[0]) out.push([last[0], Math.min(a, last[1])]);
+      if (b < last[1]) out.push([Math.max(b, last[0]), last[1]]);
+      if (!out.length) return out;
+    }
+    return out;
+  }
+  var barH = 0;
+  function fit() {
+    var k = Math.min(2, window.devicePixelRatio || 1), h = window.innerHeight;
+    density = k;
+    var W = Math.round(document.documentElement.clientWidth * k);
+    barH = nav ? Math.round(nav.getBoundingClientRect().height * k) / k : 0;
+    page.style.top = barH + "px"; page.style.height = "calc(100lvh - " + barH + "px)";
+    var ph = Math.max(1, Math.round((page.clientHeight || h - barH) * k));
+    page.style.width = W / k + "px"; page.style.height = ph / k + "px";
+    main.size(W, ph, 0, 0);
+    if (bar) {
+      var bh = Math.max(1, Math.round(barH * k));
+      barCv.style.width = W / k + "px"; barCv.style.height = bh / k + "px";
+      bar.size(W, bh, 0, ph);
     }
   }
-  ctx.putImageData(img, 0, 0);
-  var tile = "url(" + cv.toDataURL("image/png") + ")";
-  g.style.backgroundImage = tile;
-  g.style.backgroundSize = S + "px " + S + "px";
-  var tint = document.querySelector(".nav .nav-glass__tint"), offX = 0, offY = 0;
-  if (tint) {
-    var cv2 = document.createElement("canvas");
-    cv2.width = cv2.height = N;
-    var c2 = cv2.getContext("2d");
-    c2.globalAlpha = parseFloat(getComputedStyle(g).opacity) || 0.11;
-    c2.drawImage(cv, 0, 0);
-    tint.style.backgroundImage = "url(" + cv2.toDataURL("image/png") + ")";
-    tint.style.backgroundSize = S + "px " + S + "px";
-    tint.style.backgroundBlendMode = "overlay";
-  }
-  function lineUp() {
-    if (!tint) return;
-    var t = g.style.transform;
-    g.style.transform = "none";
-    var gb = g.getBoundingClientRect(), nb = tint.getBoundingClientRect();
-    g.style.transform = t;
-    offX = gb.left - nb.left; offY = gb.top - nb.top;
-    tint.style.backgroundPosition = offX + "px " + offY + "px";
-  }
+  fit();
+  if (calm) { main.draw(0, STRENGTH); if (bar) bar.draw(0, STRENGTH); return; }
+  window.addEventListener("resize", fit);
   var MEDIA = ".hero-film, .tile-gt002, .split-media, .concept-tile, .film, .inversion-tile";
   function overMedia(x, y) {
     var els = document.querySelectorAll(MEDIA);
@@ -64,15 +124,10 @@
     }
     return false;
   }
-  if (calm || !window.requestAnimationFrame) { lineUp(); return; }
-  g.classList.add("is-live");
-  lineUp();
-  window.addEventListener("resize", lineUp);
-  var base = parseFloat(getComputedStyle(g).opacity) || 0.12;
   var dust = document.createElement("div");
   dust.className = "film-dust";
   dust.setAttribute("aria-hidden", "true");
-  g.parentNode.insertBefore(dust, g.nextSibling);
+  page.parentNode.insertBefore(dust, page.nextSibling);
   var nextDust = performance.now() + 2500;
   function speck() {
     var px = Math.random() * window.innerWidth, py = Math.random() * window.innerHeight;
@@ -86,21 +141,34 @@
     dust.appendChild(s);
     setTimeout(function () { s.remove(); }, Math.random() < 0.5 ? 42 : 84);
   }
-  var last = 0, step = 1000 / 24;
+  var last = 0, slow = 0, skip = 0, n = 0, retry = 0, barDue = 0;
   function frame(t) {
-    if (t - last >= step) {
-      last = t;
-      var tx = Math.random() * S | 0, ty = Math.random() * S | 0;
-      g.style.transform = "translate3d(" + tx + "px," + ty + "px,0)";
-      g.style.opacity = (base * (0.88 + Math.random() * 0.24)).toFixed(3);
-      if (tint) tint.style.backgroundPosition = (offX + tx) + "px " + (offY + ty) + "px";
-      if (t > nextDust) {
-        speck();
-        if (Math.random() < 0.35) speck();
-        nextDust = t + 1500 + Math.random() * 3500;
-      }
-    }
     requestAnimationFrame(frame);
+    var dt = last ? Math.min(100, t - last) : 16; last = t;
+    slow += ((dt > 22 ? 1 : 0) - slow) * 0.05;
+    if (slow > 0.6 && skip < 2) { skip++; slow = 0; retry = t + 10000; }
+    else if (skip && t > retry && slow < 0.05) { skip--; retry = t + 10000; }
+    if (n++ % (skip + 1)) return;
+    var s = t / 1000, dens = STRENGTH * (1 + 0.07 * Math.sin(s * 23.1) + 0.05 * Math.sin(s * 37.7 + 1));
+    main.draw(s % 1000, dens, bands());
+    if (bar && t >= barDue) { bar.draw(s % 1000, dens); barDue = t + 1000 / 24 - 2; }
+    if (t > nextDust) {
+      speck();
+      if (Math.random() < 0.35) speck();
+      nextDust = t + 1500 + Math.random() * 3500;
+    }
   }
   requestAnimationFrame(frame);
+  function still() {
+    var N = 256, cv = document.createElement("canvas"), c = cv.getContext("2d");
+    cv.width = cv.height = N;
+    var img = c.createImageData(N, N), d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var v = 128 + (seed[i] + seed[i + 1] + seed[i + 2] + seed[i + 3] - 510) / 255 * 1.73 * 44;
+      d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+    g.style.backgroundImage = "url(" + cv.toDataURL("image/png") + ")";
+    g.style.backgroundSize = N + "px " + N + "px";
+  }
 })();

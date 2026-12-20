@@ -235,3 +235,5 @@ body{font-family:'Outfit',sans-serif}
 .grain{z-index:2}
 .film,.inversion-tile{z-index:3}
 picture{display:contents}
+.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
+.grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}

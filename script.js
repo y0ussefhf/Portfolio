@@ -92,6 +92,11 @@
       link.focus({ preventScroll: true });
     }
   });
+  function warm() {
+    link.removeEventListener("pointerenter", warm); link.removeEventListener("focus", warm);
+    [V, "https://f.vimeocdn.com"].forEach(function (u) { var l = document.createElement("link"); l.rel = "preconnect"; l.href = u; document.head.appendChild(l); });
+  }
+  link.addEventListener("pointerenter", warm); link.addEventListener("focus", warm);
   link.addEventListener("click", function (e) {
     if (link.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
@@ -616,21 +621,19 @@ window.__revealsReady = true;
     "#version 300 es",
     "precision highp float; precision highp int;",
     "uniform sampler2D uSum; uniform int uTW;",
-    "uniform vec4 uRect; uniform vec2 uView; uniform float uDpr; uniform float uPad;",
+    "uniform vec4 uRect; uniform vec2 uOrg; uniform float uH; uniform float uDpr; uniform float uRes;",
     "uniform int uN; uniform int uNT; uniform int uNR;",
-    "uniform vec4 uLine; uniform float uBeyondRight; uniform float uHoriz; uniform float uL; uniform float uM; uniform float uGain;",
+    "uniform vec4 uLine; uniform float uBeyondRight; uniform float uHoriz; uniform float uL; uniform float uM;",
     "vec2 sw(vec2 v){ return uHoriz>0.5 ? v.yx : v; }",
     "out vec4 o;",
     "int wrap(int k){ return k - uN * int(floor(float(k) / float(uN))); }",
     "vec3 S(int k){ return texelFetch(uSum, ivec2(k % uTW, k / uTW), 0).rgb; }",
     "vec3 box(int c,int w){ int lo=wrap(c-w); return (S(lo+2*w+1)-S(lo))/float(2*w+1); }",
-    "vec2 posOf(int j){ float vL=uRect.x,vT=uRect.y,vR=uRect.z,vB=uRect.w;",
-    "  if(j<uNT) return vec2(vL+(float(j)+0.5)/uDpr, vT); j-=uNT;",
-    "  if(j<uNR) return vec2(vR, vT+(float(j)+0.5)/uDpr); j-=uNR;",
-    "  if(j<uNT) return vec2(vR-(float(j)+0.5)/uDpr, vB); j-=uNT;",
-    "  return vec2(vL, vB-(float(j)+0.5)/uDpr); }",
+    "float lap(float a,float b,float s0,float s1,float o,float n){ float lo=o+clamp(min(s0,s1),0.0,n), hi=o+clamp(max(s0,s1),0.0,n), N=float(uN), r=0.0;",
+    "  for(int k=-1;k<=1;k++){ float d=float(k)*N; r+=max(0.0,min(b,hi+d)-max(a,lo+d)); } return r; }",
+    "float meet(vec2 P,float lx,float ly,float x){ float d=lx-P.x; if(abs(d)<1e-3) d=d<0.0?-1e-3:1e-3; return P.y+(ly-P.y)*(x-P.x)/d; }",
     "void main(){",
-    "  vec2 p = vec2(gl_FragCoord.x, uView.y*uDpr - gl_FragCoord.y) / uDpr - vec2(0.0, uPad);",
+    "  vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y) / uRes + uOrg;",
     "  float vL=uRect.x,vT=uRect.y,vR=uRect.z,vB=uRect.w;",
     "  vec2 C=vec2((vL+vR)*0.5,(vT+vB)*0.5); float hw=max(0.5,(vR-vL)*0.5), hh=max(0.5,(vB-vT)*0.5);",
     "  vec2 u=p-C; float ax=abs(u.x), ay=abs(u.y);",
@@ -645,30 +648,42 @@ window.__revealsReady = true;
     "  float fw=min(float(uN-1)*0.5-1.0,(1.0+dist)*uDpr); int w=int(floor(fw)); float aw=fw-float(w);",
     "  int c0=int(floor(fi)); float ac=fi-float(c0); int ic=int(floor(fi+0.5));",
     "  vec3 col=mix(mix(box(c0,w),box(c0+1,w),ac), mix(box(c0,w+1),box(c0+1,w+1),ac), aw);",
-    "  float a=I*0.9*uGain;",
+    "  float a=I*0.9;",
     "  vec2 P=sw(p), Q=sw(E);",
     "  float wy=float(w)/uDpr; bool reach=max(P.y,Q.y+wy)>=uLine.y && min(P.y,Q.y-wy)<=uLine.z;",
     "  if(!inside && reach && uLine.w>0.5 && (uBeyondRight>0.5 ? P.x>uLine.x : P.x<uLine.x)){",
-    "    float blocked=0.0, jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));",
-    "    for(int k=0;k<24;k++){",
-    "      int j2=wrap(int(floor(float(ic-w)+float(2*w)*(float(k)+jit)/24.0)));",
-    "      vec2 s=sw(posOf(j2));",
-    "      if((s.x-uLine.x)*(P.x-uLine.x)<0.0){ float tt=(uLine.x-s.x)/(P.x-s.x); float yc=s.y+(P.y-s.y)*tt; if(yc>=uLine.y && yc<=uLine.z) blocked+=1.0; }",
-    "    }",
-    "    a*=1.0-blocked/24.0;",
+    "    vec4 Rx=uHoriz>0.5 ? uRect.yxwz : uRect; float lx=uLine.x, nT=float(uNT), nR=float(uNR), blocked=0.0;",
+    "    float wa=float(ic)-float(w), wb=float(ic)+float(w)+1.0;",
+    "    for(int e=0;e<2;e++){ float x=e==0?Rx.x:Rx.z; if((x-lx)*(P.x-lx)<0.0){",
+    "      float c1=(meet(P,lx,uLine.y,x)-Rx.y)*uDpr, c2=(meet(P,lx,uLine.z,x)-Rx.y)*uDpr;",
+    "      if(uHoriz>0.5) blocked+= e==0 ? lap(wa,wb,c1,c2,0.0,nT) : lap(wa,wb,nT-c1,nT-c2,nT+nR,nT);",
+    "      else           blocked+= e==0 ? lap(wa,wb,nR-c1,nR-c2,2.0*nT+nR,nR) : lap(wa,wb,c1,c2,nT,nR); } }",
+    "    for(int e=0;e<2;e++){ float y=e==0?Rx.y:Rx.w;",
+    "      float d1=uLine.y-P.y, d2=uLine.z-P.y, q=y-P.y, g=lx-P.x;",
+    "      if(abs(q)<1e-3) continue; float h1=d1, h2=d2; if(q>0.0){ h1=max(h1,1e-4); h2=min(h2,q); } else { h1=max(h1,q); h2=min(h2,-1e-4); }",
+    "      if(h1>=h2) continue; float x1=clamp(P.x+g*q/h1,-1e6,1e6), x2=clamp(P.x+g*q/h2,-1e6,1e6);",
+    "      float c1=(x1-Rx.x)*uDpr, c2=(x2-Rx.x)*uDpr;",
+    "      if(uHoriz>0.5) blocked+= e==0 ? lap(wa,wb,nR-c1,nR-c2,2.0*nT+nR,nR) : lap(wa,wb,c1,c2,nT,nR);",
+    "      else           blocked+= e==0 ? lap(wa,wb,c1,c2,0.0,nT) : lap(wa,wb,nT-c1,nT-c2,nT+nR,nT); }",
+    "    a*=1.0-clamp(blocked/(wb-wa),0.0,1.0);",
     "  }",
     "  vec3 c=min(vec3(1.0),col/255.0*1.12);",
     "  vec2 g=gl_FragCoord.xy; float n1=fract(52.9829189*fract(dot(g+17.0,vec2(0.06711056,0.00583715)))), n2=fract(52.9829189*fract(dot(g.yx+91.0,vec2(0.06711056,0.00583715))));",
     "  float dn=(n1+n2-1.0)/255.0;",
     "  a=clamp(a+dn,0.0,1.0); o=vec4(clamp(c*a+dn,0.0,1.0),a);",
     "}"].join("\n");
+  var VS2 = "#version 300 es\nuniform vec4 uBox;out vec2 q;void main(){q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));gl_Position=vec4(mix(uBox.xy,uBox.zw,q),0.0,1.0);}";
+  var FS2 = "#version 300 es\nprecision highp float;uniform sampler2D uPic;uniform float uGain;in vec2 q;out vec4 o;void main(){o=texture(uPic,q)*uGain;}";
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; }
   var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
   if (!vs || !fs) { cv.remove(); return; }
   var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.remove(); return; }
+  var prog2 = gl.createProgram(); gl.attachShader(prog2, sh(gl.VERTEX_SHADER, VS2)); gl.attachShader(prog2, sh(gl.FRAGMENT_SHADER, FS2)); gl.linkProgram(prog2);
+  if (!gl.getProgramParameter(prog2, gl.LINK_STATUS)) { cv.remove(); return; }
   gl.useProgram(prog);
-  var U = {}; ["uSum","uTW","uRect","uView","uDpr","uPad","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM","uGain"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["uSum","uTW","uRect","uOrg","uH","uDpr","uRes","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var uBox = gl.getUniformLocation(prog2, "uBox"), uGain = gl.getUniformLocation(prog2, "uGain"), fbo = gl.createFramebuffer();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1i(U.uSum, 0);
   var TW = 1024;
@@ -684,7 +699,7 @@ window.__revealsReady = true;
   var st = rows.map(function (row) {
     var media = row.querySelector(".split-media"), fill = media && media.querySelector(".fill");
     var img = fill && fill.querySelector("img");
-    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), tex: gl.createTexture(), key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, inAt: 0 };
+    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, inAt: 0 };
     if (img && !img.complete) img.addEventListener("load", function () { s.key = ""; wake(600); });
     if (fill) fill.addEventListener("transitionend", function (e) {
       if (e.propertyName === "clip-path" && media.classList.contains("is-in") && !s.open) { s.open = true; wake(900); }
@@ -744,6 +759,36 @@ window.__revealsReady = true;
     if (now - s.inAt >= s.wait + 30) s.open = true;
     return s.open;
   }
+  function shade(j, dpr, res, vw, pr) {
+    var s = j.s, vis = j.vis, line = j.line, q = res / dpr;
+    var x0 = Math.max(0, Math.floor((vis[0] - j.M) * dpr)), x1 = Math.min(Math.round(vw * dpr), Math.ceil((vis[2] + j.M) * dpr));
+    var y0 = Math.floor((vis[1] - j.M - pr.top) * dpr), y1 = Math.ceil((vis[3] + j.M - pr.top) * dpr);
+    var w = Math.max(1, Math.round((x1 - x0) * q)), h = Math.max(1, Math.round((y1 - y0) * q));
+    if (!s.pic || s.pw !== w || s.ph !== h) {
+      if (s.pic) gl.deleteTexture(s.pic);
+      s.pic = gl.createTexture(); s.pw = w; s.ph = h;
+      gl.bindTexture(gl.TEXTURE_2D, s.pic);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    s.box = [x0, y0, x1, y1]; s.res = res;
+    gl.useProgram(prog);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.pic, 0);
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.tex);
+    gl.uniform1i(U.uTW, TW); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uRes, res); gl.uniform1f(U.uH, h);
+    gl.uniform2f(U.uOrg, x0 / dpr, y0 / dpr + pr.top);
+    gl.uniform4f(U.uRect, vis[0], vis[1], vis[2], vis[3]);
+    gl.uniform1i(U.uN, s.n); gl.uniform1i(U.uNT, s.nT); gl.uniform1i(U.uNR, s.nR);
+    gl.uniform4f(U.uLine, line[0], line[1], line[2], line[3]); gl.uniform1f(U.uBeyondRight, j.beyond); gl.uniform1f(U.uHoriz, j.horiz);
+    gl.uniform1f(U.uL, j.L); gl.uniform1f(U.uM, j.M);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   var last = 0;
   var drawnSig = "", drawnTop = 0, drawnPad = 0;
   var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
@@ -762,7 +807,10 @@ window.__revealsReady = true;
       var target = opened(s, now) ? (s.row.classList.contains("is-hot") ? 1 : 0.85) : 0;
       s.gain += (target - s.gain) * Math.min(1, dt / (s.gain < 0.8 && target > s.gain ? 380 : 160));
       if (Math.abs(target - s.gain) > 0.004) moving = true; else s.gain = target;
-      if (rb.bottom + M < -pad || rb.top - M > vh + pad || s.gain < 0.004) return;
+      if (rb.bottom + M < -pad || rb.top - M > vh + pad || s.gain < 0.004) {
+        if (s.pic && (rb.bottom + M < -2 * vh || rb.top - M > 3 * vh)) { gl.deleteTexture(s.pic); s.pic = null; s.drawn = ""; }
+        return;
+      }
       var ins = insets(s.fill), fb = s.fill.getBoundingClientRect();
       var vis = [Math.max(fb.left + ins[3], mb.left), Math.max(fb.top + ins[0], mb.top), Math.min(fb.right - ins[1], mb.right), Math.min(fb.bottom - ins[2], mb.bottom)];
       if (vis[2] - vis[0] < 2 || vis[3] - vis[1] < 2) return;
@@ -786,33 +834,37 @@ window.__revealsReady = true;
           }
         }
       }
-      jobs.push({ s: s, vis: vis, line: line, beyond: beyond, horiz: horiz, L: L, M: M });
+      var j = { s: s, vis: vis, line: line, beyond: beyond, horiz: horiz, L: L, M: M };
+      jobs.push(j);
       var la = horiz ? pr.top : pr.left, lb = horiz ? pr.left : pr.top;
-      sig.push(key, s.gain.toFixed(3), [vis[0] - pr.left, vis[1] - pr.top, line[0] - la, line[1] - lb, line[2] - lb].map(function (v) { return Math.round(v * 2); }).join(","));
+      var shape = [key, vw, [vis[0] - pr.left, vis[1] - pr.top, line[0] - la, line[1] - lb, line[2] - lb].map(function (v) { return Math.round(v * 2); }).join(",")].join("|");
+      if (shape !== s.drawn) {
+        j.res = s.pic && now - s.at < 120 ? dpr * 0.5 : dpr;
+        s.drawn = shape; s.at = now;
+      } else if (s.res < dpr) {
+        if (now - s.at > 90) j.res = dpr; else moving = true;
+      }
+      if (j.res) s.ver = (s.ver || 0) + 1;
+      sig.push(s.ver, s.gain.toFixed(3));
     });
     sig = sig.join("|");
     var top = -pr.top;                                   // the page's scroll offset
     if (sig !== drawnSig || Math.abs(top - drawnTop) > drawnPad * 0.5) {
       drawnSig = sig; drawnTop = top; drawnPad = pad;
+      jobs.forEach(function (j) { if (j.res) shade(j, dpr, j.res, vw, pr); });
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = vw + "px"; cv.style.height = ch + "px"; }
-      cv.style.transform = "translate3d(" + (-pr.left) + "px," + (-pad - pr.top) + "px,0)";
+      var oy = Math.round((top - pad) * dpr);
+      cv.style.transform = "translate3d(" + (-pr.left) + "px," + (oy / dpr) + "px,0)";
       gl.viewport(0, 0, W, H);
-      gl.disable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1i(U.uTW, TW); gl.uniform2f(U.uView, vw, ch); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uPad, pad);
-      gl.enable(gl.SCISSOR_TEST);
+      gl.useProgram(prog2); gl.enable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
       jobs.forEach(function (j) {
-        var s = j.s, vis = j.vis, line = j.line;
-        var x0 = Math.max(0, Math.floor((vis[0] - j.M) * dpr)), x1 = Math.min(W, Math.ceil((vis[2] + j.M) * dpr));
-        var y0 = Math.max(0, Math.floor((vis[1] - j.M + pad) * dpr)), y1 = Math.min(H, Math.ceil((vis[3] + j.M + pad) * dpr));
-        if (x1 <= x0 || y1 <= y0) return;
-        gl.scissor(x0, H - y1, x1 - x0, y1 - y0);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.tex);
-        gl.uniform4f(U.uRect, vis[0], vis[1], vis[2], vis[3]);
-        gl.uniform1i(U.uN, s.n); gl.uniform1i(U.uNT, s.nT); gl.uniform1i(U.uNR, s.nR);
-        gl.uniform4f(U.uLine, line[0], line[1], line[2], line[3]); gl.uniform1f(U.uBeyondRight, j.beyond); gl.uniform1f(U.uHoriz, j.horiz);
-        gl.uniform1f(U.uL, j.L); gl.uniform1f(U.uM, j.M); gl.uniform1f(U.uGain, s.gain);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        var s = j.s, b = s.box;
+        if (!s.pic) return;
+        gl.bindTexture(gl.TEXTURE_2D, s.pic);
+        gl.uniform4f(uBox, b[0] / W * 2 - 1, 1 - (b[3] - oy) / H * 2, b[2] / W * 2 - 1, 1 - (b[1] - oy) / H * 2);
+        gl.uniform1f(uGain, s.gain);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       });
     }
     if (moving || now < until) requestAnimationFrame(frame); else running = false;
