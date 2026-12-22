@@ -237,18 +237,25 @@ body{font-family:'Outfit',sans-serif}
    photographs wipe open from their outer edge. Gated on .js with a failsafe. */
 :root{--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
 .js [data-reveal]{--from:clamp(40px,6vw,96px);opacity:0;transform:translateX(calc(-1 * var(--from)));
-  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1);transition-delay:var(--d,0ms)}
+  transition:transform 0.9s cubic-bezier(0.16,1,0.3,1);transition-delay:var(--d,0ms)}
 .js [data-reveal="fade"]{transform:none}
+/* Everything arrives by sliding in from its own side while an edge uncovers it, as the
+   photographs do; nothing fades. --c is what the edge starts from: the left, or the
+   right for whatever sits right of its picture. The clip goes when the move ends. */
+@keyframes swipe{from{clip-path:var(--c)}to{clip-path:inset(-1.5em -8vw -3em -8vw)}}
+.js [data-reveal]{--c:inset(-1.5em 100% -3em -8vw)}
+.js .split:not(.split-reverse) .split-copy[data-reveal]{--c:inset(-1.5em -8vw -3em 100%)}
+.js [data-reveal]:not([data-reveal="fade"]).is-in{animation:swipe 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms) backwards}
 /* Copy to the right of its photograph arrives from the right. */
 .js .split:not(.split-reverse) .split-copy[data-reveal]:not(.is-in){transform:translateX(var(--from))}
 .js [data-reveal].is-in{opacity:1;transform:none}
-.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none}
+.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
 .split-media > :is(.tile-img,.split-shade){clip-path:inset(0);transition:clip-path var(--ease)}
 .js:not(.reveals-failed) .split-media[data-reveal]{opacity:1}
 .js:not(.reveals-failed) .split-media-left[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 100% 0 0)}
 .js:not(.reveals-failed) .split-reverse .split-media[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 0 0 100%)}
 @media (prefers-reduced-motion:reduce){
-  .js [data-reveal]{opacity:1;transform:none;transition:none}
+  .js [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
   .split-media > :is(.tile-img,.split-shade){clip-path:none;transition:none}
 }
 /* The film: the muted loop sits over the still, a touch oversized to hide the

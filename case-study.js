@@ -92,7 +92,7 @@ window.__revealsReady = true;
     }, { rootMargin: "0px 0px -3% 0px", threshold: 0.08 });
     var pending = [];
     els.forEach(function (el) {
-      el.style.opacity = ""; el.style.transform = ""; el.style.transition = "";
+      el.style.opacity = ""; el.style.transform = ""; el.style.animation = ""; el.style.transition = "";
       if (el.getBoundingClientRect().top < window.innerHeight * 0.92) el.classList.add("is-in");
       else { io.observe(el); pending.push(el); }
     });

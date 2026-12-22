@@ -58,19 +58,28 @@ h1,h2,h3{margin:0;font-size:inherit;font-weight:inherit}
    renders normally. Transform+opacity only, both compositor-friendly, so this
    does not cause layout work while scrolling. */
 .js [data-reveal]{--from:clamp(40px,6vw,96px);opacity:0;transform:translateX(calc(-1 * var(--from)));
-  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1);
+  transition:transform 0.9s cubic-bezier(0.16,1,0.3,1);
   transition-delay:var(--d,0ms)}
 .js [data-reveal="fade"]{transform:none}
-/* Whatever sits right of its image, or in the right column, arrives from there. */
-.js :is(.split-copy-left,.split-copy-center,.about-side)[data-reveal]:not(.is-in){transform:translateX(var(--from))}
+/* Everything arrives by sliding in from its own side while an edge uncovers it, as the
+   photographs do; nothing fades. --c is what the edge starts from: the left, or the
+   right for whatever sits right of its picture. The clip goes when the move ends. */
+@keyframes swipe{from{clip-path:var(--c)}to{clip-path:inset(-1.5em -8vw -3em -8vw)}}
+.js [data-reveal]{--c:inset(-1.5em 100% -3em -8vw)}
+.js :is(.split-copy-right,.about-side)[data-reveal]{--c:inset(-1.5em -8vw -3em 100%)}
+.js [data-reveal]:not([data-reveal="fade"]).is-in{animation:swipe 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms) backwards}
+/* A project's words come out from behind the line beside its photograph, so the line is
+   there before its shadow. On phones the line is on top and everything reads from the left. */
+.js :is(.split-copy-right,.about-side)[data-reveal]:not(.is-in){transform:translateX(var(--from))}
+@media (max-width:768px){.js .split-copy-right[data-reveal]{--c:inset(-1.5em 100% -3em -8vw)}.js .split-copy-right[data-reveal]:not(.is-in){transform:translateX(calc(-1*var(--from)))}}
 /* Failsafe: script.js never announced itself, so show everything rather than
    leaving the page blank. */
-.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none}
+.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
 .js [data-reveal].is-in{opacity:1;transform:none}
 /* Motion is the whole point here, so reduced-motion gets no animation at all
    rather than a shortened one. */
 @media (prefers-reduced-motion:reduce){
-  .js [data-reveal]{opacity:1;transform:none;transition:none}
+  .js [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
 }
 
 /* Nav */
@@ -587,7 +596,7 @@ html{scroll-behavior:smooth}
   /* The copy travels with the edge, so the whole row moves as one.
      translate, not transform: the reveal owns transform on the copy. */
   .split-copy{position:relative;z-index:1}
-  .js .split-copy[data-reveal]{transition:filter var(--ease),translate var(--follow),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .js .split-copy[data-reveal]{transition:filter var(--ease),translate var(--follow),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
   .split-right .split-copy{translate:var(--edge) 0}
   :is(.split-left,.split-daftpunk) .split-copy{translate:calc(-1 * var(--edge)) 0}
   .split:is(.is-hot,:has(:focus-visible)) .split-copy{translate:0 0}
@@ -604,7 +613,7 @@ html{scroll-behavior:smooth}
   .hero-film,.intro,.archive,.about,.experience,.footer-row{transition:filter var(--ease)}
   .nav > :is(.logo,.nav-links){transition:opacity var(--ease)}
   .split .split-media{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
-  .js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal]{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+  .js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal]{transition:filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
   .page:has(.is-hot){
     & :is(.hero-film,.intro,.work-heading,.tile-gt002,.archive,.about,.experience,.concept-tile,.contact-title,.contact-link,.footer-row):not(.is-hot,:has(.is-hot)){filter:var(--dim)}
     & .concepts:not(.is-hot,:has(.is-hot)) .concepts-heading{filter:var(--dim)}
@@ -639,7 +648,7 @@ html{scroll-behavior:smooth}
   .concepts-grid .concept-tile:is(.is-hot,:has(:focus-visible)){flex-grow:1.69}
 }
 /* script.js reveals these with opacity and transform; keep both alongside. */
-.js .concept-tile[data-reveal]{transition:flex-grow var(--ease),filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+.js .concept-tile[data-reveal]{transition:flex-grow var(--ease),filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
 @media (prefers-reduced-motion:reduce){
   .hero-film,.intro,.archive,.about,.experience,.footer-row,.nav > *,.split .split-media,.js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal],
   .contact-link,.contact-link::before,.contact-link *,.js .split-copy[data-reveal],.contact-link,.link-case-study,.split .fill,.split .split-media-shade,.split .tile-img,.tile-gt002,.tile-arrow,
@@ -1028,7 +1037,7 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
    is restated so it does not wipe out the slide. */
 .contact-btn{border:0;background:linear-gradient(var(--ink),var(--ink)) 0 0/0 100% no-repeat,var(--paint);color:var(--ink)}
 .contact-btn:is(:hover,:focus-visible){background-size:100% 100%,auto;color:var(--brand);text-shadow:none}
-.contact-btn,.js .contact-btn[data-reveal]{transition:background-size var(--ease),color 0.12s linear 0.05s,opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+.contact-btn,.js .contact-btn[data-reveal]{transition:background-size var(--ease),color 0.12s linear 0.05s,transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
 @media (prefers-reduced-motion:reduce){.contact-btn,.js .contact-btn[data-reveal]{transition:none}}
 .toollist{border-bottom:0}
 
@@ -1162,13 +1171,13 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
   :is(.split-left,.split-daftpunk) :is(.fill,.split-media-shade){clip-path:inset(0 var(--m-edge) 0 0)}
   .split.is-hot :is(.fill,.split-media-shade){clip-path:inset(0)}
   .split-copy{transition:translate var(--follow),filter var(--ease)}
-  .js .split-copy[data-reveal]{transition:translate var(--follow),filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .js .split-copy[data-reveal]{transition:translate var(--follow),filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
   .split-right .split-copy{translate:calc(var(--m-edge) * 0.6) 0}
   :is(.split-left,.split-daftpunk) .split-copy{translate:calc(var(--m-edge) * -0.6) 0}
   .split.is-hot .split-copy{translate:0 0}
   .page:has(.is-hot) :is(.split:not(.is-hot) :is(.split-media,.split-copy),.concept-tile:not(.is-hot),.tile-gt002:not(.is-hot)){filter:brightness(0.8)}
   .split-media,.concept-tile,.tile-gt002{transition:filter var(--ease)}
-  .js .concept-tile[data-reveal]{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+  .js .concept-tile[data-reveal]{transition:filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
   .concept-tile.is-hot{filter:brightness(1.08)}
   /* Taps answer at once: the fill snaps in under the finger. */
   .contact-btn:active,.contact .contact-social:active,.link-case-study:active{background-size:100% 100%,auto;transition-duration:0s}
@@ -1187,14 +1196,14 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
   :is(.split-left,.split-daftpunk) :is(.fill,.split-media-shade),:is(.split-left,.split-daftpunk).is-hot :is(.fill,.split-media-shade){clip-path:inset(0 calc(var(--m-edge) * (1 - var(--p))) 0 0);transition:none}
   .split-right .split-copy,.split-right.is-hot .split-copy{translate:calc(var(--m-edge) * 0.6 * (1 - var(--p))) 0}
   :is(.split-left,.split-daftpunk) .split-copy,:is(.split-left,.split-daftpunk).is-hot .split-copy{translate:calc(var(--m-edge) * -0.6 * (1 - var(--p))) 0}
-  .split-copy,.js .split-copy[data-reveal]{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
+  .split-copy,.js .split-copy[data-reveal]{transition:filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1)}
   /* The strip: one car centred, the next one peeking in. */
   .concepts-grid{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
     padding:0 var(--gut);scroll-padding:0 var(--gut);scrollbar-width:none}
   .concepts-grid::-webkit-scrollbar{display:none}
   .concepts-grid .concept-tile{flex:0 0 80%;min-width:0;height:auto;aspect-ratio:4/3;scroll-snap-align:center}
   .concepts-grid .concept-tile,.js .concepts-grid .concept-tile[data-reveal]{
-    transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
+    transition:transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
   /* Each car's size and light follow its distance from the centre (--f, 0 to 1, set by
      script.js on every scrolled frame), so the cars move with the finger and the snap
      instead of switching state and catching up. */
@@ -1448,14 +1457,14 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 .opener.is-playing .lg-s5{animation:lg-k5 1.6s cubic-bezier(0.22,0.8,0.12,1) forwards}
 .intro-name-line{display:block}
 /* While the opener runs, it owns the intro's entrance instead of the scroll reveal. */
-.opening .intro [data-reveal]{opacity:1;transform:none}
+.opening .intro [data-reveal],.intro [data-reveal].is-shown{opacity:1;transform:none;animation:none!important}
 .opening .intro-name{clip-path:inset(-0.5em -0.5em -0.06em -0.5em)}
 .opening .intro-name-line{transition:transform 1.1s cubic-bezier(0.16,1,0.3,1) 0.3s}
 .opening.is-curtain .intro-name-line{transform:translate3d(0,110%,0);transition:none}
-.opening .intro > :not(.intro-name){transition:opacity 0.8s ease var(--od,0.62s),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--od,0.62s)}
+.opening .intro > :not(.intro-name){clip-path:inset(-1.5em -8vw -3em -8vw);transition:clip-path 0.9s cubic-bezier(0.16,1,0.3,1) var(--od,0.62s),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--od,0.62s)}
 .opening .intro > .intro-tag{--od:0.7s}
 .opening .intro > .intro-row{--od:0.8s}
-.opening.is-curtain .intro > :not(.intro-name){opacity:0;transform:translate3d(0,14px,0);transition:none}
+.opening.is-curtain .intro > :not(.intro-name){clip-path:inset(-1.5em 100% -3em -8vw);transform:translate3d(calc(-1*clamp(40px,6vw,96px)),0,0);transition:none}
 
 /* Photographs come as <picture>: JPEG XL, with a low-resolution JPEG for browsers without it. The wrapper makes no box of
    its own, so every rule written for the image still lays it out as before. */
@@ -1478,6 +1487,9 @@ picture{display:contents}
 :is(.split,.concept-tile,.tile-gt002):is(.is-hot,:has(:focus-visible)) .tile-arrow{opacity:1}
 :is(.split,.concept-tile,.tile-gt002):is(.is-hot,:has(:focus-visible)) .tile-arrow-label{margin-right:0}
 
+/* Footer link to privacy.html. The padding makes it 44px tall to the thumb. */
+.footer-privacy{margin:-13px 0;padding:13px 0;color:inherit}
+.footer-privacy:hover{color:#eddfc9;text-decoration:underline;text-underline-offset:0.3em}
 
 /* Tablets: beside GET IN TOUCH there is no room for four squares, and the word ran
    into the first one. They go underneath, as on phones, at their own size. */
@@ -1536,6 +1548,7 @@ picture{display:contents}
   .contact .contact-social .contact-name{margin-top:var(--h);line-height:1;text-box:trim-both cap alphabetic}
   .contact .footer-row{margin-top:calc(var(--u)*3)}
   .footer-row{align-items:center}
+  .footer-privacy{line-height:1}
 }
 /* Every project on a narrow phone is the same block: a square photo the full width of the
    screen, its line, its words. */
