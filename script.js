@@ -856,6 +856,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
   page.insertBefore(clip, page.firstChild);
 
   var VS = "#version 300 es\nvoid main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.0-1.0,0.0,1.0);}";
+  var SPREAD = 3;
   var FS = [
     "#version 300 es",
     "precision highp float; precision highp int;",
@@ -878,45 +879,60 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     "  for(int k=-1;k<=1;k++){ float d=float(k)*N; r+=max(0.0,min(b,hi+d)-max(a,lo+d)); } return r; }",
     // Where the sight line from P past a point of the line meets a side at depth x.
     "float meet(vec2 P,float lx,float ly,float x){ float d=lx-P.x; if(abs(d)<1e-3) d=d<0.0?-1e-3:1e-3; return P.y+(ly-P.y)*(x-P.x)/d; }",
+    // Where along the photo's border a point E of it sits, as a border position.
+    "float along(vec2 E,vec2 u,float hw,float hh){ float nT=float(uNT), nR=float(uNR);",
+    "  if(abs(u.y)*hw>=abs(u.x)*hh){ float sx=clamp((E.x-uRect.x)*uDpr,0.0,nT-1.0); return u.y<0.0 ? sx : nT+nR+(nT-1.0-sx); }",
+    "  float sy=clamp((E.y-uRect.y)*uDpr,0.0,nR-1.0); return u.x>0.0 ? nT+sy : 2.0*nT+nR+(nR-1.0-sy); }",
     "void main(){",
+    // The light is stretched away from the photo toward the words: out to the side where
+    // they stand beside it, downward on phones, where they sit under it.
+    "  vec2 far=uHoriz>0.5 ? vec2(1.0,"+SPREAD.toFixed(1)+") : vec2("+SPREAD.toFixed(1)+",1.0);",
     "  vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y) / uRes + uOrg;",
     "  float vL=uRect.x,vT=uRect.y,vR=uRect.z,vB=uRect.w;",
     "  vec2 C=vec2((vL+vR)*0.5,(vT+vB)*0.5); float hw=max(0.5,(vR-vL)*0.5), hh=max(0.5,(vB-vT)*0.5);",
-    "  vec2 u=p-C; float ax=abs(u.x), ay=abs(u.y);",
+    // The border's pixels move out from the photo, spread apart and blur as they go. Along
+    // the stretch they do all three at 1/SPREAD of the pace: q is this pixel with that distance shortened by as much.
+    "  vec2 u=p-C, hs=vec2(hw,hh), q=sign(u)*(min(abs(u),hs)+max(abs(u)-hs,0.0)/far); float ax=abs(q.x), ay=abs(q.y);",
     "  float t=min(ax>1e-4?hw/ax:1e9, ay>1e-4?hh/ay:1e9);",
     // Colour comes from along the ray to the centre (E); strength from the true
     // distance to the photo, which rounds each corner smoothly, as real light does.
     // Measured along the ray instead, the falloff bends where the rays switch
     // edges at a corner and shows as a diagonal crease.
-    "  vec2 ex=max(vec2(ax-hw, ay-hh), 0.0); bool inside=ex.x<=0.0 && ex.y<=0.0;",
+    "  vec2 ex=max(abs(u)-hs, 0.0); bool inside=ex.x<=0.0 && ex.y<=0.0;",
     // Behind the photo there is nothing to light, and the rays all meet at its centre:
     // a photo painted a moment late in a scroll let them show. Only a thin rim is kept,
     // so no gap opens while the edge moves.
     "  if(min(hw-ax,hh-ay)>8.0) discard;",
-    "  vec2 E=C+u*t; float dist=length(ex);",
-    "  float k=uL*0.77; float I=inside?1.0:1.0/(1.0+(dist/k)*(dist/k))*max(0.0,1.0-pow(dist/uM,2.0));",
+    "  vec2 E=C+q*t;",
+    // Along the stretch the light carries SPREAD times as far as it does across it.
+    "  float fall=length(ex/far);",
+    "  float k=uL*0.77; float I=inside?1.0:1.0/(1.0+(fall/k)*(fall/k))*max(0.0,1.0-pow(fall/uM,2.0));",
     "  if(I<0.003) discard;",
-    "  float fi;",
-    "  if(ay*hw>=ax*hh){ float sx=clamp((E.x-vL)*uDpr,0.0,float(uNT)-1.0); fi = u.y<0.0 ? sx : float(uNT+uNR)+(float(uNT)-1.0-sx); }",
-    "  else { float sy=clamp((E.y-vT)*uDpr,0.0,float(uNR)-1.0); fi = u.x>0.0 ? float(uNT)+sy : float(2*uNT+uNR)+(float(uNR)-1.0-sy); }",
+    "  float fi=along(E,q,hw,hh);",
     // The mixing window, blended between neighbouring whole-pixel positions and
     // widths, so it moves continuously like real light: stepping it a pixel at a
     // time left a seam at every step, fanning out from the photo's centre as lines.
-    "  float fw=min(float(uN-1)*0.5-1.0,(1.0+dist)*uDpr); int w=int(floor(fw)); float aw=fw-float(w);",
-    "  int c0=int(floor(fi)); float ac=fi-float(c0); int ic=int(floor(fi+0.5));",
+    "  float fw=min(float(uN-1)*0.5-1.0,(1.0+fall)*uDpr); int w=int(floor(fw)); float aw=fw-float(w);",
+    "  int c0=int(floor(fi)); float ac=fi-float(c0);",
     "  vec3 col=mix(mix(box(c0,w),box(c0+1,w),ac), mix(box(c0,w+1),box(c0+1,w+1),ac), aw);",
-    "  float a=I*0.9;",
+    "  float a=I;",
     // A light path from the window to this pixel crosses the line's x somewhere
     // between their heights: if that whole span is above or below the line, no
     // path can be blocked and the test is skipped.
-    "  vec2 P=sw(p), Q=sw(E);",
-    "  float wy=float(w)/uDpr; bool reach=max(P.y,Q.y+wy)>=uLine.y && min(P.y,Q.y-wy)<=uLine.z;",
+    // Behind the line the shadow is drawn out as far as the light is:
+    // it is worked out for a point SPREAD times nearer the line, with that point's own
+    // place on the border (F) and window (fs).
+    "  vec2 p0=uHoriz>0.5 ? vec2(p.x, uLine.x+(p.y-uLine.x)/far.y) : vec2(uLine.x+(p.x-uLine.x)/far.x, p.y), u0=p0-C;",
+    "  vec2 F=C+u0*min(abs(u0.x)>1e-4?hw/abs(u0.x):1e9, abs(u0.y)>1e-4?hh/abs(u0.y):1e9);",
+    "  float fs=min(float(uN-1)*0.5-1.0,(1.0+length(max(abs(u0)-vec2(hw,hh),0.0)))*uDpr);",
+    "  vec2 P=sw(p0), Q=sw(F);",
+    "  float wy=fs/uDpr; bool reach=max(P.y,Q.y+wy)>=uLine.y && min(P.y,Q.y-wy)<=uLine.z;",
     "  if(!inside && reach && uLine.w>0.5 && (uBeyondRight>0.5 ? P.x>uLine.x : P.x<uLine.x)){",
     // The line hides a wedge of the border from this pixel. Where that wedge lands on
     // each of the photo's four sides is plain geometry, so the share of the window it
     // covers is exact, with no rays to sample. Rx: the photo in the same axes as P.
     "    vec4 Rx=uHoriz>0.5 ? uRect.yxwz : uRect; float lx=uLine.x, nT=float(uNT), nR=float(uNR), blocked=0.0;",
-    "    float wa=float(ic)-float(w), wb=float(ic)+float(w)+1.0;",
+    "    float fc=along(F,u0,hw,hh), wa=fc-fs, wb=fc+fs+1.0;",
     // The two sides the line runs along (constant x in these axes).
     "    for(int e=0;e<2;e++){ float x=e==0?Rx.x:Rx.z; if((x-lx)*(P.x-lx)<0.0){",
     "      float c1=(meet(P,lx,uLine.y,x)-Rx.y)*uDpr, c2=(meet(P,lx,uLine.z,x)-Rx.y)*uDpr;",
@@ -933,9 +949,12 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     "      float c1=(x1-Rx.x)*uDpr, c2=(x2-Rx.x)*uDpr;",
     "      if(uHoriz>0.5) blocked+= e==0 ? lap(wa,wb,nR-c1,nR-c2,2.0*nT+nR,nR) : lap(wa,wb,c1,c2,nT,nR);",
     "      else           blocked+= e==0 ? lap(wa,wb,c1,c2,0.0,nT) : lap(wa,wb,nT-c1,nT-c2,nT+nR,nT); }",
-    "    a*=1.0-clamp(blocked/(wb-wa),0.0,1.0);",
+    // Light bounced around the room gets back in behind the line: none right at it,
+    // more with distance, so the shadow stays anchored there but never ends in a hole.
+    "    float past=abs(sw(p).x-uLine.x), back=0.6*past/(past+uL);",
+    "    a*=1.0-clamp(blocked/(wb-wa),0.0,1.0)*(1.0-back);",
     "  }",
-    "  vec3 c=min(vec3(1.0),col/255.0*1.12);",
+    "  vec3 c=min(vec3(1.0),col/255.0);",
     // About one 8-bit level of triangular noise, so the long dark gradients do not
     // break into bands of equal brightness. Too fine to see as noise.
     "  vec2 g=gl_FragCoord.xy; float n1=fract(52.9829189*fract(dot(g+17.0,vec2(0.06711056,0.00583715)))), n2=fract(52.9829189*fract(dot(g.yx+91.0,vec2(0.06711056,0.00583715))));",
@@ -944,11 +963,11 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     "}"].join("\n");
   // Copies a kept picture to its place on the canvas (uBox, in clip space) at a strength.
   var VS2 = "#version 300 es\nuniform vec4 uBox;out vec2 q;void main(){q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));gl_Position=vec4(mix(uBox.xy,uBox.zw,q),0.0,1.0);}";
-  var FS2 = "#version 300 es\nprecision highp float;uniform sampler2D uPic;uniform float uGain;in vec2 q;out vec4 o;void main(){o=texture(uPic,q)*uGain;}";
+  var FS2 = "#version 300 es\nprecision highp float;uniform sampler2D uPic;uniform float uGain;uniform float uLit;in vec2 q;out vec4 o;void main(){o=texture(uPic,q)*uGain;o.rgb*=uLit;}";
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; }
   // Everything that lives on the GPU. Run once now, and again if the browser drops the
   // graphics context (phones do it to tabs in the background) and later gives it back.
-  var prog, prog2, U, uBox, uGain, fbo;
+  var prog, prog2, U, uBox, uGain, uLit, fbo;
   function build() {
     var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
     if (!vs || !fs) return false;
@@ -958,7 +977,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     if (!gl.getProgramParameter(prog2, gl.LINK_STATUS)) return false;
     gl.useProgram(prog);
     U = {}; ["uSum","uTW","uRect","uOrg","uH","uDpr","uRes","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-    uBox = gl.getUniformLocation(prog2, "uBox"); uGain = gl.getUniformLocation(prog2, "uGain"); fbo = gl.createFramebuffer();
+    uBox = gl.getUniformLocation(prog2, "uBox"); uGain = gl.getUniformLocation(prog2, "uGain"); uLit = gl.getUniformLocation(prog2, "uLit"); fbo = gl.createFramebuffer();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform1i(U.uSum, 0);
     return true;
@@ -1060,8 +1079,10 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
   // in whole device pixels), so it stays right while the page scrolls.
   function shade(j, dpr, res, vw, pr) {
     var s = j.s, vis = j.vis, line = j.line, q = res / dpr;
-    var x0 = Math.max(0, Math.floor((vis[0] - j.M) * dpr)), x1 = Math.min(Math.round(vw * dpr), Math.ceil((vis[2] + j.M) * dpr));
-    var y0 = Math.floor((vis[1] - j.M - pr.top) * dpr), y1 = Math.ceil((vis[3] + j.M - pr.top) * dpr);
+    var mx = j.M * (j.horiz ? 1 : SPREAD), my = j.M * (j.horiz ? SPREAD : 1);
+    var x0 = Math.max(0, Math.floor((vis[0] - mx) * dpr)), x1 = Math.min(Math.round(vw * dpr), Math.ceil((vis[2] + mx) * dpr));
+    // The light stops at the lines above and below its own row.
+    var y0 = Math.max(Math.round((j.rb.top - pr.top) * dpr), Math.floor((vis[1] - my - pr.top) * dpr)), y1 = Math.min(Math.round((j.rb.bottom - pr.top) * dpr), Math.ceil((vis[3] + my - pr.top) * dpr));
     var w = Math.max(1, Math.round((x1 - x0) * q)), h = Math.max(1, Math.round((y1 - y0) * q));
     if (!s.pic || s.pw !== w || s.ph !== h) {
       if (s.pic) gl.deleteTexture(s.pic);
@@ -1097,6 +1118,28 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
   // looks the same at that size, for a quarter of the work.
   var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
   function density() { var d = window.devicePixelRatio || 1; return coarse ? Math.min(d, 1.5) : d; }
+  // Left alone, the browser may slide the photo and the words on the graphics card's own
+  // clock, while the light is drawn here: on a busy page the photo ran ahead of it. So
+  // their transitions are held, and moved on from here, in the frame the light is drawn.
+  function ride(now) {
+    var on = false;
+    st.forEach(function (s) {
+      [s.fill, s.img, s.copy, s.media].forEach(function (el) {
+        if (!el || !el.getAnimations) return;
+        el.getAnimations().forEach(function (a) {
+          if (!a.transitionProperty) return;
+          if (a.from0 === undefined) {
+            if (a.playState !== "running") return;
+            a.from0 = now - (a.currentTime || 0);
+            a.pause();
+          }
+          var t = Math.max(0, now - a.from0);
+          if (t >= a.effect.getComputedTiming().endTime) a.finish(); else { a.currentTime = t; on = true; }
+        });
+      });
+    });
+    return on;
+  }
   function frame(now) {
     // On phones the photo's edge follows the scroll: settle it before measuring it.
     if (window.__scrub) window.__scrub();
@@ -1108,7 +1151,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     var W = Math.round(vw * dpr), H = Math.round(ch * dpr);
     var pr = page.getBoundingClientRect();
     var dt = last ? Math.min(100, now - last) : 16; last = now;
-    var moving = false, jobs = [], sig = [W, H, dpr, Math.round(pr.left)];
+    var moving = ride(now), jobs = [], sig = [W, H, dpr, Math.round(pr.left)];
     st.forEach(function (s) {
       if (!s.img || !s.img.complete || !s.img.naturalWidth) return;
       var rb = s.row.getBoundingClientRect(), mb = s.media.getBoundingClientRect();
@@ -1124,12 +1167,14 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
       if (vis[2] - vis[0] < 2 || vis[3] - vis[1] < 2) { s.gain = 0; return; }
       var fin = settling(s, fb.width, fb.height), src = fin ? seen(fin) : vis;
       if (!fin) s.open = true;
-      // The strength is read off the photo itself, so it cannot lag behind it: from
-      // nothing to 0.85 over the first quarter of the wipe, then up to 1 as the last
-      // strip opens under the pointer (or, on phones, in the middle of the screen).
-      if (fin) s.rest = fin[1] + fin[3]; else if (side > s.rest) s.rest = side;
+      // The light leaves the photo at the photo's own colour and brightness. It only builds
+      // up over the first quarter of the wipe, while there is hardly any photo to see.
       var wide = Math.min(1, (vis[2] - vis[0]) / Math.max(1, (src[2] - src[0]) * 0.25));
-      s.gain = (0.85 + 0.15 * (s.rest > 2 ? Math.max(0, 1 - side / s.rest) : 1)) * wide * (parseFloat(getComputedStyle(s.media).opacity) || 0);
+      // A photo turned down (another row is lit, or it waits dimmed) sheds light that
+      // much darker. Darker, not thinner: thinned, the brown page would tint it.
+      var ms = getComputedStyle(s.media), lit = /brightness\(([\d.]+)\)/.exec(ms.filter);
+      s.gain = wide * (parseFloat(ms.opacity) || 0);
+      s.lit = lit ? Math.min(1, parseFloat(lit[1])) : 1;
       if (side !== s.was) { s.was = side; moving = true; }
       if (s.gain < 0.004) return;
       // Re-sample the border only when what shows of the photo changes.
@@ -1165,12 +1210,12 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
           }
         }
       }
-      var j = { s: s, vis: vis, line: line, beyond: beyond, horiz: horiz, L: L, M: M };
+      var j = { s: s, vis: vis, line: line, beyond: beyond, horiz: horiz, L: L, M: M, rb: rb };
       jobs.push(j);
       var la = horiz ? pr.top : pr.left, lb = horiz ? pr.left : pr.top;
       // Everything the picture depends on, in page coordinates. Strength and scroll
       // are not in it: those only change how the picture is copied.
-      var shape = [key, vw, [vis[0] - pr.left, vis[1] - pr.top, line[0] - la, line[1] - lb, line[2] - lb].map(function (v) { return Math.round(v * 2); }).join(",")].join("|");
+      var shape = [key, vw, [vis[0] - pr.left, vis[1] - pr.top, rb.top - pr.top, rb.height, line[0] - la, line[1] - lb, line[2] - lb].map(function (v) { return Math.round(v * 2); }).join(",")].join("|");
       if (shape !== s.drawn) {
         // Moving: half resolution. A first drawing, or one after a pause, is sharp.
         j.res = s.pic && now - s.at < 120 ? dpr * 0.5 : dpr;
@@ -1179,7 +1224,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
         if (now - s.at > 90) j.res = dpr; else moving = true;
       }
       if (j.res) s.ver = (s.ver || 0) + 1;
-      sig.push(s.ver, s.gain.toFixed(3));
+      sig.push(s.ver, s.gain.toFixed(3), s.lit.toFixed(3));
     });
     sig = sig.join("|");
     var top = -pr.top;                                   // the page's scroll offset
@@ -1199,7 +1244,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
         if (!s.pic) return;
         gl.bindTexture(gl.TEXTURE_2D, s.pic);
         gl.uniform4f(uBox, b[0] / W * 2 - 1, 1 - (b[3] - oy) / H * 2, b[2] / W * 2 - 1, 1 - (b[1] - oy) / H * 2);
-        gl.uniform1f(uGain, s.gain);
+        gl.uniform1f(uGain, s.gain); gl.uniform1f(uLit, s.lit);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       });
     }
@@ -1241,7 +1286,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
       var room = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       if (u.scrollWidth > room) k = Math.min(k, room / u.scrollWidth);
     });
-    var size = Math.max(12.5, Math.floor(base * k * 10) / 10);
+    var size = Math.max(13.5, Math.floor(base * k * 10) / 10);
     lists.forEach(function (u) {
       u.style.fontSize = size + "px";
       var c = u.closest(".split-copy"), cs = getComputedStyle(c);

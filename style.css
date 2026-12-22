@@ -319,7 +319,7 @@ html{scroll-behavior:smooth}
 .split-media-shade-dark{background:radial-gradient(115% 105% at 45% 35%, rgba(6,5,4,0) 36%, rgba(6,5,4,0.8) 100%)}
 /* Muted gold — same family as ASTON's #e8b04b but dimmer (6.93:1 vs 10.18:1),
    so Daft Punk regains its own colour without competing with the hero work. */
-.split-daftpunk .split-title{font-size:clamp(18px,2vw,26px);font-weight:700;color:#b8934a}
+.split-daftpunk .split-title{font-size:clamp(18px,2vw,26px);font-weight:700;color:#c49e54}
 .split-daftpunk .split-desc{font-size:13.5px;color:rgba(237,223,201,0.55)}
 .split-copy-center{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px var(--gut)}
 
@@ -507,7 +507,9 @@ html{scroll-behavior:smooth}
      that strip, and the tile is never shorter than the car. */
   .tile-gt002{--panel:calc(max(176px,10.6vw) + 20px + var(--foot));--foot:clamp(24px,2vw,64px);overflow:hidden;background:#020203;
     height:max(calc(28vw + var(--panel)),min(calc(100svh - var(--nav) - var(--head)),calc(45vw + var(--panel))))}
-  .tile-gt002 .fill{position:absolute;inset:auto 0 calc(var(--panel) - 11.25vw) 0}
+  /* As tall as the tile counts on (vw includes the scrollbar, the picture's own width
+     does not), or a black strip shows above it. */
+  .tile-gt002 .fill{position:absolute;inset:auto 0 calc(var(--panel) - 11.25vw) 0;height:56.25vw;aspect-ratio:auto}
   .tile-gt002::after{content:"";position:absolute;inset:auto 0 0 0;height:calc(var(--panel) + 2vw);pointer-events:none;
     background:radial-gradient(95% 120% at 68% 112% in oklab,#004024,#001c0c 78%);
     -webkit-mask:linear-gradient(transparent,#000 72%);mask:linear-gradient(transparent,#000 72%)}
@@ -1362,7 +1364,7 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 /* Each line takes its project's accent, the colour of its title. */
 .split-right .split-text::before{background:#e8b04b}
 .split-left .split-text::before{background:#6dc7ea}
-.split-daftpunk .split-text::before{background:#b8934a}
+.split-daftpunk .split-text::before{background:#c49e54}
 .split-niko .split-text::before{background:#be8764}
 /* Phones: Niko mirrors Daft Punk exactly, so its outer margin is 14px as well. */
 @media (max-width:768px){.split-niko .split-copy-right{padding-left:14px}}
@@ -1630,3 +1632,20 @@ picture{display:contents}
 }
 /* On phones the name and the links share the bar: the links get the full 44px. */
 @media (max-width:480px){.logo::before{top:-13px;height:36px;transform:none}}
+
+/* Beside each project, three clear steps: the name, what it is, then the roles as a
+   small label set apart below. The two lines of text used to be the same size. */
+.split .split-title{font-size:clamp(36px,4vw,112px);line-height:0.88}
+.split .split-desc{font-size:clamp(17px,1.4vw,38px);line-height:1.38;color:var(--ink)}
+.split .split-roles{font-size:clamp(14px,1vw,27px);font-weight:500;color:rgba(237,223,201,0.78);margin-top:clamp(6px,0.7vw,20px)}
+@media (max-width:768px){
+  .split .split-title{font-size:10.6vw}
+  .split .split-desc{font-size:18px;line-height:1.38}
+  .split .split-roles{font-size:14px;margin-top:4px}
+}
+
+/* The longer count, beside the paragraph that tells it, on the section labels' column. */
+.about-artist{margin:0;font-family:'Archivo',sans-serif;font-size:var(--t3b);font-weight:900;font-variation-settings:'wdth' 125;letter-spacing:-0.035em;line-height:0.94;text-transform:uppercase;color:var(--ink);-webkit-text-stroke:0.018em currentColor;text-shadow:var(--halo)}
+.about-artist .nb{white-space:nowrap}
+@media (min-width:769px){.about-artist{grid-column:1;padding-top:0.28em}.about-artist .nb{display:block}}
+@media (max-width:768px){.about-artist{flex:1 1 100%}}
