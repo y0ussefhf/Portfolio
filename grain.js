@@ -41,19 +41,26 @@
     var gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
     if (!gl) return null;
     function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-    var pr = gl.createProgram();
-    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-    gl.useProgram(pr);
-    slow512 = slow512 || slowPart();
-    [seed, slow512].forEach(function (data, unit) {
-      gl.activeTexture(unit ? gl.TEXTURE1 : gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    });
-    gl.uniform1i(gl.getUniformLocation(pr, "uSlow"), 1);
-    var uT = gl.getUniformLocation(pr, "uT"), uOff = gl.getUniformLocation(pr, "uOff"), uDens = gl.getUniformLocation(pr, "uDens"), uBar = gl.getUniformLocation(pr, "uBar");
+    var uT, uOff, uDens, uBar;
+    function build() {
+      var pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+      gl.useProgram(pr);
+      slow512 = slow512 || slowPart();
+      [seed, slow512].forEach(function (data, unit) {
+        gl.activeTexture(unit ? gl.TEXTURE1 : gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      });
+      gl.uniform1i(gl.getUniformLocation(pr, "uSlow"), 1);
+      uT = gl.getUniformLocation(pr, "uT"); uOff = gl.getUniformLocation(pr, "uOff"); uDens = gl.getUniformLocation(pr, "uDens"); uBar = gl.getUniformLocation(pr, "uBar");
+      return true;
+    }
+    if (!build()) return null;
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); });
+    cv.addEventListener("webglcontextrestored", function () { if (build()) again(); });
     return {
       size: function (w, h, ox, oy) {
         if (cv.width !== w) cv.width = w;
@@ -113,7 +120,9 @@
     }
   }
   fit();
-  if (calm) { main.draw(0, STRENGTH); if (bar) bar.draw(0, STRENGTH); return; }
+  function once() { main.draw(0, STRENGTH); if (bar) bar.draw(0, STRENGTH); }
+  function again() { fit(); if (calm) once(); }
+  if (calm) { once(); return; }
   window.addEventListener("resize", fit);
   var MEDIA = ".hero-film, .tile-gt002, .split-media, .concept-tile, .film, .inversion-tile";
   function overMedia(x, y) {
@@ -132,11 +141,9 @@
   function speck() {
     var px = Math.random() * window.innerWidth, py = Math.random() * window.innerHeight;
     if (overMedia(px, py)) return;
-    var s = document.createElement("span"), fibre = Math.random() < 0.3;
-    var w = fibre ? 18 + Math.random() * 40 : 2 + Math.random() * 4;
-    var h = fibre ? 1 + Math.random() : w * (0.6 + Math.random() * 0.6);
+    var s = document.createElement("span"), w = 2 + Math.random() * 4, h = w * (0.6 + Math.random() * 0.6);
     s.style.cssText = "left:" + px + "px;top:" + py + "px;width:" + w + "px;height:" + h +
-      "px;border-radius:" + (fibre ? "1px" : "50%") + ";rotate:" + (Math.random() * 180) + "deg;background:" +
+      "px;border-radius:50%;rotate:" + (Math.random() * 180) + "deg;background:" +
       (Math.random() < 0.6 ? "rgba(20,12,6,0.55)" : "rgba(255,240,220,0.35)");
     dust.appendChild(s);
     setTimeout(function () { s.remove(); }, Math.random() < 0.5 ? 42 : 84);
