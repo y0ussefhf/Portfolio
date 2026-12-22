@@ -170,6 +170,7 @@ window.__revealsReady = true;
     els.forEach(function (el) {
       el.style.opacity = "";
       el.style.transform = "";
+      el.style.animation = "";
       el.style.transition = "";
       var r = el.getBoundingClientRect();
       if (r.top < window.innerHeight * 0.92) el.classList.add("is-in");
@@ -720,7 +721,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
   var st = rows.map(function (row) {
     var media = row.querySelector(".split-media"), fill = media && media.querySelector(".fill");
     var img = fill && fill.querySelector("img");
-    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, rest: 0, was: -1 };
+    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), copy: row.querySelector(".split-copy"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, rest: 0, was: -1 };
     function ready() {
       (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () {
         img.decode().then(function () { cache(s, media.getBoundingClientRect(), density()); }).catch(function () {});
@@ -854,6 +855,13 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
           } else {
             line = [lx + lw / 2, ly, tb.bottom - px(ps.bottom), 1];
             beyond = line[0] > (vis[0] + vis[2]) / 2 ? 1 : 0;
+          }
+          var ks = getComputedStyle(s.copy);
+          if (ks.opacity === "0") line = [0, 0, 0, 0];
+          else if (ks.clipPath !== "none") {
+            var kb = s.copy.getBoundingClientRect(), kc = cut(ks.clipPath, kb.width, kb.height), k0 = kb.left + kc[3], k1 = kb.right - kc[1];
+            if (horiz) { line[1] = Math.max(line[1], k0); line[2] = Math.min(line[2], k1); if (line[2] - line[1] < 1) line = [0, 0, 0, 0]; }
+            else if (line[0] < k0 || line[0] > k1) line = [0, 0, 0, 0];
           }
         }
       }

@@ -145,17 +145,21 @@ body{font-family:'Outfit',sans-serif}
 :is(h1,h2,h3,.logo,.contact-title,.cl-what,.count,.footer-back,.section-label){font-family:'Archivo',sans-serif}
 :root{--ease:0.7s cubic-bezier(0.16,1,0.3,1)}
 .js [data-reveal]{--from:clamp(40px,6vw,96px);opacity:0;transform:translateX(calc(-1 * var(--from)));
-  transition:opacity 0.9s cubic-bezier(0.16,1,0.3,1),transform 0.9s cubic-bezier(0.16,1,0.3,1);transition-delay:var(--d,0ms)}
+  transition:transform 0.9s cubic-bezier(0.16,1,0.3,1);transition-delay:var(--d,0ms)}
 .js [data-reveal="fade"]{transform:none}
+@keyframes swipe{from{clip-path:var(--c)}to{clip-path:inset(-1.5em -8vw -3em -8vw)}}
+.js [data-reveal]{--c:inset(-1.5em 100% -3em -8vw)}
+.js .split:not(.split-reverse) .split-copy[data-reveal]{--c:inset(-1.5em -8vw -3em 100%)}
+.js [data-reveal]:not([data-reveal="fade"]).is-in{animation:swipe 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms) backwards}
 .js .split:not(.split-reverse) .split-copy[data-reveal]:not(.is-in){transform:translateX(var(--from))}
 .js [data-reveal].is-in{opacity:1;transform:none}
-.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none}
+.js.reveals-failed [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
 .split-media > :is(.tile-img,.split-shade){clip-path:inset(0);transition:clip-path var(--ease)}
 .js:not(.reveals-failed) .split-media[data-reveal]{opacity:1}
 .js:not(.reveals-failed) .split-media-left[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 100% 0 0)}
 .js:not(.reveals-failed) .split-reverse .split-media[data-reveal]:not(.is-in) > :is(.tile-img,.split-shade){clip-path:inset(0 0 0 100%)}
 @media (prefers-reduced-motion:reduce){
-  .js [data-reveal]{opacity:1;transform:none;transition:none}
+  .js [data-reveal]{opacity:1;transform:none;transition:none;animation:none!important}
   .split-media > :is(.tile-img,.split-shade){clip-path:none;transition:none}
 }
 .film .tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
