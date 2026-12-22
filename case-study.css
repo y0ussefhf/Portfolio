@@ -38,11 +38,6 @@ html{scroll-behavior:smooth}
 /* Placeholder for unfilled imagery — replace with real <img>/<video>.
    0.6 alpha clears WCAG AA against this ground. */
 .tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.img-slot{
-  width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;
-  padding:16px;background:linear-gradient(135deg,#33160c,#1a0d06);color:rgba(237,223,201,0.6);
-  font-size:11px;letter-spacing:0.07em;text-transform:uppercase;line-height:1.6;
-}
 
 /* Nav — sticky, matching the homepage so wayfinding is consistent across pages */
 .nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 32px;padding:20px var(--gut);border-bottom:1px solid rgba(237,223,201,0.16);position:sticky;top:0;z-index:5;background:transparent}
@@ -51,7 +46,7 @@ html{scroll-behavior:smooth}
    composited result beneath them, and a background on .nav would paint behind its
    own children, leaving them nothing to refract. */
 .nav-glass{position:absolute;inset:0;pointer-events:none}
-.nav-glass__stage,.nav-glass__edge{position:absolute;inset:0}
+.nav-glass__stage{position:absolute;inset:0}
 /* Pre-JS and unsupported-engine fallback: the plain frosted bar this page had. */
 .nav-glass__base{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 /* 0.75, and the binding constraint is .back-link, not the logo. At 70% alpha over
@@ -74,8 +69,6 @@ html{scroll-behavior:smooth}
 
 /* Hero */
 .hero{position:relative;height:min(94vh,880px);overflow:hidden}
-.hero-shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 95% at 50% 38%, rgba(58,12,7,0) 38%, rgba(34,7,4,0.78) 100%)}
-.hero-copy{position:absolute;left:var(--gut);bottom:36px;pointer-events:none}
 .hero-title{font-weight:900;font-size:clamp(52px,9vw,140px);line-height:0.9;font-variation-settings:'wdth' 125}
 .hero-credit{position:absolute;right:var(--gut);bottom:40px;pointer-events:none;text-align:right;font-size:clamp(15px,1.02vw,26px);letter-spacing:-0.005em;color:rgba(237,223,201,0.8);line-height:1.4}
 
@@ -90,9 +83,6 @@ html{scroll-behavior:smooth}
 .case-copy + .case-copy{margin-top:18px}
 /* Vimeo embed filling the hero. Cover-crops to the header box the way the
    still it replaced did, so the framing does not jump. */
-.hero-video-embed{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:100%;height:56.25vw;min-height:100%;min-width:177.78vh;border:0}
-.copy-todo{margin:24px 0 0;font-size:13px;line-height:1.8;color:rgba(237,223,201,0.6);max-width:52ch;border-left:2px solid rgba(237,223,201,0.3);padding-left:14px}
 
 /* Premise */
 .premise{padding:clamp(48px,7vw,96px) var(--gut);border-bottom:1px solid rgba(237,223,201,0.16);display:flex;flex-wrap:wrap;gap:clamp(28px,5vw,80px)}
@@ -132,13 +122,12 @@ html{scroll-behavior:smooth}
 /* Footer */
 .footer{padding:clamp(40px,6vw,72px) var(--gut);display:flex;flex-wrap:wrap;gap:24px;align-items:baseline;justify-content:space-between}
 .footer-back{font-weight:900;font-size:clamp(24px,3vw,40px);font-variation-settings:'wdth' 125}
-.footer-mail{font-size:13px;letter-spacing:0.1em}
 
 /* Same weight scale as the homepage. */
 .hero-title,.split-title,.inversion-title,.footer-back{-webkit-text-stroke:0.018em currentColor}
 .premise-lead{font-weight:500}
 .case-copy,.credits-grid dd{font-weight:400}
-.back-link,.hero-credit,.credits-grid dt,.footer-mail{font-weight:500}
+.back-link,.hero-credit,.credits-grid dt{font-weight:500}
 
 /* Same ladder as the homepage. */
 :root{--gut:clamp(20px,4vw,120px);--off:clamp(20px,2vw,56px);--nav:calc(40px + max(21px,1.25vw));
@@ -157,7 +146,6 @@ html{scroll-behavior:smooth}
 .credits-grid{font-size:var(--body);gap:14px 40px}
 .credits-grid dt{font-size:inherit;letter-spacing:-0.01em;color:#eddfc9}
 .footer-back{font-size:var(--t3)}
-.footer-mail{font-size:var(--body);letter-spacing:-0.01em}
 
 /* Same halation as the homepage, on white text only. */
 .page{text-shadow:0 0 5px rgba(255,84,36,0.15)}
@@ -203,17 +191,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark;scrol
 a,button{scroll-margin-top:calc(var(--nav) + 12px)}
 .credits-grid dd{text-wrap:balance}
 .footer{display:block;padding:var(--space) var(--gut)}
-.footer-line{margin:clamp(18px,1.8vw,48px) 0 0;font-size:var(--lead);line-height:1.3;letter-spacing:-0.01em;color:rgba(237,223,201,0.86);text-wrap:balance}
-.footer-contact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px var(--off);margin:clamp(24px,2.6vw,72px) 0 var(--space);padding:clamp(14px,1.3vw,36px) 0;border:solid rgba(237,223,201,0.16);border-width:1px 0}
-.footer-mail{font-size:var(--t3);font-weight:600;letter-spacing:-0.035em;line-height:1.1}
-.footer-mail:hover{text-decoration:underline;text-underline-offset:0.2em;text-decoration-thickness:2px}
-.copy-mail{min-width:6.4em;padding:0.8em 1.1em;font:600 var(--body)/1 Outfit,sans-serif;letter-spacing:-0.01em;color:#eddfc9;border:1px solid rgba(237,223,201,0.45);cursor:pointer;
-  background:linear-gradient(#026339,#026339) 0 0/0 100% no-repeat;transition:background-size 0.7s cubic-bezier(0.16,1,0.3,1),border-color 0.7s cubic-bezier(0.16,1,0.3,1)}
-.copy-mail{display:inline-flex;align-items:center;justify-content:center;min-height:2.7em}
-.copy-mail svg{width:1.5em;height:1.5em;margin:-0.3em 0}
-.copy-mail:is(:hover,:focus-visible){background-size:100% 100%;border-color:#026339}
-.copy-mail:focus-visible{outline:2px solid rgba(237,223,201,0.72);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.copy-mail{transition:none}}
 /* Fingers get more than the text box. */
 .logo,.back-link,.hero-out,.footer-back{position:relative}
 :is(.logo,.back-link,.hero-out,.footer-back)::before{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;translate:0 -50%}
@@ -238,9 +215,6 @@ a,button{scroll-margin-top:calc(var(--nav) + 12px)}
   :root{--t1:13.6vw;--t2:9vw;--t3:7.2vw}
   .credits-grid{grid-template-columns:1fr;gap:2px}
   .credits-grid dd{margin-bottom:16px}
-  .footer-mail{font-size:clamp(17px,5.4vw,30px)}
-  .footer-contact{flex-wrap:nowrap;gap:12px}
-  .copy-mail{min-width:48px;min-height:44px;padding:0 10px}
   .split-title{font-size:6vw}
 }
 /* Phone bar: the same two rows as the homepage. */
@@ -257,7 +231,6 @@ body{font-family:'Outfit',sans-serif}
 :is(h1,h2,h3,.logo,.contact-title,.cl-what,.count,.footer-back,.section-label){font-family:'Archivo',sans-serif}
 
 /* Live grain (grain.js): one tile of spare noise on every side to move into. */
-.grain.is-live{inset:-240px;will-change:transform}
 
 /* --- Reveals and the live film, 5 Dec 2026 --------------------------------------
    Scroll reveals as on the homepage: copy slides in from the side it sits on,
@@ -281,16 +254,10 @@ body{font-family:'Outfit',sans-serif}
 /* The film: the muted loop sits over the still, a touch oversized to hide the
    player's light edge column, and fades in once frames are moving. */
 .film .tile-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
-.film .film-player{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;inset:auto;width:calc(100% + 6px);height:auto;aspect-ratio:16/9;border:0;opacity:0;pointer-events:none;transition:opacity 0.35s linear}
-.film.is-playing .film-player{opacity:1}
+.film .film-player{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;inset:auto;width:calc(100% + 6px);height:auto;aspect-ratio:16/9;border:0;}
 .film .film-play{z-index:3}
-.film-pause{position:absolute;z-index:4;right:12px;bottom:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:#eddfc9;cursor:pointer}
-.film-pause[hidden]{display:none}
-.film-pause svg{width:clamp(18px,1.2vw,28px);height:clamp(18px,1.2vw,28px)}
-.film-pause:focus-visible{outline:2px solid #eddfc9;outline-offset:-4px}
-.film.is-watching .film-player{width:100%;pointer-events:auto;transition:none}
-.film.is-watching :is(.tile-img,.film-play,.film-pause){display:none}
-@media (prefers-reduced-motion:reduce){.film .film-player{transition:none}}
+.film.is-watching .film-player{width:100%}
+.film.is-watching :is(.tile-img,.film-play){display:none}
 /* The footer is just the way back now. */
 .footer{display:flex;justify-content:flex-start}
 /* Pinned to the frame's edges (3px over on the sides, 2px top and bottom), no
@@ -334,7 +301,6 @@ body{font-family:'Outfit',sans-serif}
 @media (min-width:769px){.nav-side .back-link{font-size:inherit}}
 /* Film grain (grain.js): a sheet one tile larger on every side to move within, and
    single-frame dust above it. */
-.grain.is-live{inset:-260px}
 .film-dust{position:fixed;inset:0;z-index:51;pointer-events:none;overflow:hidden}
 .film-dust span{position:absolute;filter:blur(0.4px)}
 @media (prefers-reduced-motion:reduce){.film-dust{display:none}}
@@ -356,3 +322,24 @@ picture{display:contents}
    Its strength is in the picture itself. The bar's strip carries its own. */
 .grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
 .grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+/* --- Phone grid, 22 Dec 2026: the homepage's rule. One unit, the side margin, between
+   everything; two at the top and bottom of a section; half between a label and its value. */
+@media (max-width:768px){
+  :root{--u:var(--gut);--uu:calc(var(--gut)*2);--h:calc(var(--gut)/2)}
+  :is(.hero-title,.hero-credit,.premise-lead,.case-copy,.split-title,.inversion-title,.section-label,.credits-grid dt,.credits-grid dd){text-box:trim-both cap alphabetic}
+  :is(.hero-title,.inversion-title){margin-left:-0.02em}
+  .hero-foot{padding:var(--u) var(--u) 0;gap:var(--u);background:linear-gradient(#020203,#1a0d06)}
+  .premise{padding:var(--uu) var(--u)}
+  .premise-body{gap:var(--u)}
+  .split-copy{padding:var(--u) var(--u) var(--uu);gap:var(--u)}
+  :is(.split-copy,.premise-body,.inversion-head) > *{margin-top:0;margin-bottom:0}
+  .inversion-head{padding:var(--uu) var(--u) 0;display:flex;flex-direction:column;gap:var(--u)}
+  .inversion-head .case-copy{margin-top:0}
+  .inversion-grid{padding:var(--u) var(--u) var(--uu);gap:var(--u)}
+  .credits{padding:var(--uu) var(--u);gap:var(--u)}
+  .credits-grid{gap:var(--h)}
+  .credits-grid dd{margin-bottom:var(--h)}
+  .credits-grid dd:last-child{margin-bottom:0}
+  .footer{padding:var(--uu) var(--u)}
+}

@@ -1,17 +1,15 @@
-// The GT-002 film, from Vimeo, is the first thing on the page. It never starts by
-// itself: a film playing on arrival costs a visitor on mobile data real money, so
-// the still stands until someone chooses to watch. Watching opens the whole frame,
-// starts from the beginning with sound and hands over Vimeo's own controls; closing
-// it returns to the still. The still is underneath the whole time, so a slow or
-// blocked player never leaves a hole.
+// The GT-002 film, from Vimeo. It never starts by itself: a film playing on arrival
+// costs a visitor on mobile data real money, so the still stands until someone chooses
+// to watch. Watching starts from the beginning with sound and hands over Vimeo's own
+// controls; closing it, or its end, returns to the still. The still is
+// underneath the whole time, so a slow or blocked player never leaves a hole.
 (function () {
-  var hero = document.querySelector(".hero-film");
-  var link = hero && hero.querySelector(".hero-link"), pause = hero && hero.querySelector(".hero-pause");
-  var closeBtn = hero && hero.querySelector(".hero-close");
-  if (!link || !pause) return;
-  var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
-  var icons = { pause: pause.innerHTML, play: link.querySelector("svg").outerHTML };
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var box = document.querySelector(".hero-film"), play = box && box.querySelector(".hero-link");
+  var closeBtn = box && box.querySelector(".hero-close"), say = box && box.querySelector(".hero-note");
+  if (!play) return;
+  // The link on the still, and "Watch the film" further down: both play it here.
+  var plays = [play].concat(Array.prototype.slice.call(document.querySelectorAll("[data-play]")));
+  var V = "https://player.vimeo.com", frame = null, ready = false;
 
   function tell(method, value) {
     if (!ready || !frame || !frame.contentWindow) return;
@@ -19,67 +17,42 @@
     if (value !== undefined) m.value = value;
     frame.contentWindow.postMessage(JSON.stringify(m), V);
   }
-  // The still is the film at 11 seconds, so the first run starts there and the
-  // picture simply begins to move.
-  function load(muted, again) {
-    if (frame) frame.remove();
+  function stop() {
+    if (!frame) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    box.classList.remove("is-watching");
+    closeBtn.hidden = true;
+    frame.remove();
+    frame = null;
+    play.focus({ preventScroll: true });
+  }
+  function watch() {
+    if (frame) return;
     ready = false;
-    frame = document.createElement("iframe");
+    var mine = frame = document.createElement("iframe");
     frame.className = "hero-player";
     frame.title = "GT-002, original automotive concept film";
     frame.allow = "autoplay; fullscreen; picture-in-picture";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0" +
-      (muted ? "&muted=1&loop=1&controls=0" + (again ? "" : "#t=11s") : "");
-    if (muted) { frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); }
-    hero.querySelector(".fill").appendChild(frame);
-  }
-  function hold(on) {
-    held = on;
-    tell(on ? "pause" : "play");
-    pause.innerHTML = on ? icons.play : icons.pause;
-    pause.setAttribute("aria-label", on ? "Play the film" : "Pause the film");
-  }
-  function ambient() {
-    watching = false;
-    hero.classList.remove("is-watching", "is-playing");
-    pause.hidden = true;
-    if (closeBtn) closeBtn.hidden = true;
-    if (held) hold(false);
-    if (frame) frame.remove();
-    frame = null;
-  }
-  // Some browsers refuse to start a film by themselves (battery saver, a setting).
-  // Ask again, and if nothing has moved by then, show Vimeo's player and its button.
-  function nudge(n) {
+    frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0";
+    box.classList.add("is-watching");
+    closeBtn.hidden = false;
+    box.querySelector(".fill").appendChild(frame);
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    // Focus waits on the close button, so Esc works at once (keys pressed inside
+    // the Vimeo player never reach this page); the player is one Shift+Tab away.
+    closeBtn.focus({ preventScroll: true });
+    // Vimeo blocked or down: back to the still, which says so, and both links
+    // become the Behance page.
     setTimeout(function () {
-      if (watching || held || hero.classList.contains("is-playing") || shown) return;
-      if (!seen || document.hidden) { nudge(n); return; }
-      if (n < 2) { tell("play"); nudge(n + 1); return; }
-      watch(true);
-    }, 1800);
-  }
-  function watch(quiet) {
-    watching = true;
-    clearTimeout(shown);
-    pause.hidden = true;
-    hero.classList.add("is-watching", "is-playing");
-    if (closeBtn) closeBtn.hidden = false;
-    load(false);
-    if (!quiet) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      // Focus waits on the close button, so Esc works at once (keys pressed inside
-      // the Vimeo player never reach this page); the player is one Shift+Tab away.
-      (closeBtn || frame).focus({ preventScroll: true });
-    }
-    // Vimeo blocked or down: back to the still, with the film's other address.
-    setTimeout(function () {
-      if (!watching || ready) return;
-      calm = true;
-      link.href = "https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI";
-      link.lastChild.textContent = "Watch GT-002 on Behance";
-      link.dataset.out = "1";
-      ambient();
+      if (frame !== mine || ready) return;
+      plays.forEach(function (a) {
+        a.href = "https://www.behance.net/gallery/245943795/GT-002-Automotive-Concept-Design-Cinematic-CGI";
+        a.lastChild.textContent = a === play ? "Watch GT-002 on Behance" : "Watch on Behance";
+        a.dataset.out = "1";
+      });
+      if (say) say.textContent = "The player didn't load.";
+      stop();
     }, 7000);
   }
   window.addEventListener("message", function (e) {
@@ -88,54 +61,35 @@
     try { if (typeof d === "string") d = JSON.parse(d); } catch (x) { return; }
     if (d.event === "ready" && !ready) {
       ready = true;
-      ["timeupdate", "playProgress", "ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
-      if (!seen && !watching) tell("pause");
-      if (!watching) nudge(0);
+      ["ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
     }
-    // The first report comes once frames are really moving, so the still can go.
-    if ((d.event === "timeupdate" || d.event === "playProgress") && !watching && !hero.classList.contains("is-playing") && !shown) {
-      shown = setTimeout(function () {
-        shown = 0;
-        if (watching) return;
-        hero.classList.add("is-playing");
-        pause.hidden = false;
-      }, 60);
-    }
-    if ((d.event === "ended" || d.event === "finish") && watching) {
-      if (document.fullscreenElement) document.exitFullscreen();
-      ambient();
-      link.focus({ preventScroll: true });
-    }
+    if (d.event === "ended" || d.event === "finish") stop();
   });
   // Reaching for the film opens the connections it will need, so it starts as fast as
   // if the page had opened them on arrival, at no cost to everyone who never plays it.
   function warm() {
-    link.removeEventListener("pointerenter", warm); link.removeEventListener("focus", warm);
+    plays.forEach(function (a) { a.removeEventListener("pointerenter", warm); a.removeEventListener("focus", warm); });
     [V, "https://f.vimeocdn.com"].forEach(function (u) { var l = document.createElement("link"); l.rel = "preconnect"; l.href = u; document.head.appendChild(l); });
   }
-  link.addEventListener("pointerenter", warm); link.addEventListener("focus", warm);
-  link.addEventListener("click", function (e) {
-    if (link.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    watch(false);
+  plays.forEach(function (a) {
+    a.addEventListener("pointerenter", warm); a.addEventListener("focus", warm);
+    a.addEventListener("click", function (e) {
+      if (a.dataset.out || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      watch();
+    });
   });
-  pause.addEventListener("click", function () { hold(!held); });
-  // Watching with sound can be left at any time: the close button or Esc.
-  function leave() {
-    if (!watching) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    ambient();
-    link.focus({ preventScroll: true });
-  }
-  if (closeBtn) closeBtn.addEventListener("click", leave);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") leave(); });
-  // Nothing plays off screen, with or without sound.
+  // Watching can be left at any time: the close button or Esc.
+  closeBtn.addEventListener("click", stop);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") stop(); });
+  // It pauses when it is scrolled away, not while the page is still scrolling up to it.
   if ("IntersectionObserver" in window) {
+    var shown = 0;
     new IntersectionObserver(function (en) {
-      seen = en[0].intersectionRatio > 0.15;
-      if (!seen) tell("pause");
-      else if (!watching && !held) tell("play");
-    }, { threshold: [0, 0.15, 0.3] }).observe(hero);
+      var now = en[en.length - 1].intersectionRatio;
+      if (now <= 0.15 && now < shown) tell("pause");
+      shown = now;
+    }, { threshold: [0, 0.15, 0.3] }).observe(box);
   }
 })();
 
@@ -424,15 +378,15 @@ window.__revealsReady = true;
   });
 })();
 
-// ONE to EIGHT as a film reel, the first time the About heading is scrolled up
+// ONE to EIGHT on a rotary dial, the first time the About heading is scrolled up
 // the screen. The markup says EIGHT, so without this script, or with reduced
 // motion, the heading is simply right. With it, the number is hidden until the
-// count starts (the line reads "YEARS IN 3D."). Then all eight words, stacked in
-// one strip behind a one-line window, turn like a watch's date wheel: one dial,
-// from rest, faster through the middle, catching briefly at each number, settling
-// exactly on EIGHT. The vertical motion blur is taken from the dial's actual
-// speed each frame, so it is zero at the start and the end. The window's width follows the word passing through it, so
-// the rest of the line glides along. Clicking the number rolls it round again.
+// count starts (the line reads "YEARS IN 3D."). The eight words are printed on the
+// eight faces of one drum, seen through a one-line window. A hand turns it at a steady
+// pace through a spring; a catch at every number holds the drum back until the spring
+// has wound up enough to pull it free, and it snaps to the next one. So it never quite
+// stops and never glides. The window's width follows the word in it, so the rest of the
+// line is knocked along by each click. Clicking the number turns the drum once round.
 (function () {
   var head = document.querySelector(".about-heading");
   var word = head && head.querySelector(".count");
@@ -440,64 +394,120 @@ window.__revealsReady = true;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   var WORDS = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"];
-  var D = 1200;                       // the roll, in ms
+  var N = WORDS.length, FACE = 2 * Math.PI / N;
+  var STEP = 95;                      // the hand's time per number, in ms
+  var PULL = 17452, CATCH = 8310, DRAG = 274;  // the spring, the catch, the friction
+  var STILL = 0.75;                   // how much of the strain is hidden while a number is held
   var mb = document.querySelector("#count-mblur feGaussianBlur");
+  var glow = document.querySelector("#count-mblur feFuncA");
+  var hb = document.querySelector("#count-hblur feGaussianBlur");
+  var hglow = document.querySelector("#count-hblur feFuncA");
+  var tails = [].slice.call(head.querySelectorAll(".count-tail"));
   var running = false;
 
   function widthOf(text) { word.textContent = text; return word.getBoundingClientRect().width; }
-  // Slow start, fast middle, soft stop: the reel spins up and settles.
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  // The hand: almost even, a little slower at both ends.
+  function hand(u) { return u >= 1 ? 1 : 0.7 * u + 0.3 * u * u * (3 - 2 * u); }
 
-  function roll(list, fromWidth) {
+  // Turns from one number to another. Numbers are places on the drum: 0 is ONE, 7 is
+  // EIGHT, and -1 is EIGHT again, one full turn earlier.
+  function roll(from, to, fromWidth, buzz) {
     running = true;
     // Measure each word at its natural width (the window may be collapsed now);
     // nothing paints in between, so this is invisible.
     var held = word.style.width;
     word.style.width = "";
-    var sizes = list.map(widthOf);
+    var sizes = WORDS.map(widthOf);
     word.style.width = held;
-    word.textContent = "EIGHT";        // keeps the baseline; painted over by the reel
-    var H = word.getBoundingClientRect().height;
-    var reel = document.createElement("span");
+    word.textContent = "EIGHT";        // keeps the baseline; painted over by the drum
+    var H = word.getBoundingClientRect().height, R = H / FACE;
+    var dial = document.createElement("span"), reel = document.createElement("span");
+    dial.className = "count-dial";
     reel.className = "count-reel";
-    reel.setAttribute("aria-hidden", "true");
-    list.forEach(function (w) {
+    dial.setAttribute("aria-hidden", "true");
+    var faces = WORDS.map(function (w) {
       var s = document.createElement("span");
       s.textContent = w;
       s.style.height = H + "px";
       reel.appendChild(s);
+      return s;
     });
+    dial.appendChild(reel);
     word.classList.add("is-reeling");
     word.style.opacity = "";
-    word.appendChild(reel);
-    var fs = parseFloat(getComputedStyle(word).fontSize), maxBlur = fs * 0.34;
-    var steps = list.length - 1, vmax = 1.5 * steps / D, t0 = 0, last = 0, lastQ = 0, vs = 0;
-    var K = 0.72;                      // detent strength: 0 turns freely, 1 stops dead on each number
+    word.appendChild(dial);
+
+    var steps = to - from, T = STEP * steps, t0 = 0, last = 0, smear = 0;
+    // The words after the number that share its line: they are the ones it pushes.
+    var pushed = tails.filter(function (e) { return e.offsetTop === tails[0].offsetTop; });
+    var wide = -1, push = 0;
+    var x = 0, v = 0, clicked = 0;     // the drum: numbers turned, numbers a second
+    function turn(ms, until) {
+      // Fixed small steps, so it moves the same at 60 and at 120 frames a second.
+      for (; ms > 0; ms -= 1) {
+        var p = steps * hand((until - ms) / T);
+        v += (PULL * (p - x) - DRAG * v - CATCH * Math.sin(2 * Math.PI * x)) * 0.001;
+        x += v * 0.001;
+      }
+    }
+    function sizeAt(i) { return sizes[((i % N) + N) % N]; }
     function frame(now) {
       if (!t0) { t0 = last = now; }
-      var t = Math.min(1, (now - t0) / D), p = ease(t) * steps;
-      // A watch's date wheel: all the words sit on one dial that turns freely, but
-      // a detent at every number holds it there a moment and lets it go quickly
-      // past the gaps between. Exact at every whole number, so it lands on EIGHT.
-      var q = p - K * Math.sin(2 * Math.PI * p) / (2 * Math.PI);
-      var dt = now - last, v = dt > 0 ? Math.abs(q - lastQ) / dt : 0;
-      last = now; lastQ = q;
-      vs += (v - vs) * (dt > 0 ? Math.min(1, dt / 45) : 0);
-      reel.style.transform = "translateY(" + (-q * H).toFixed(2) + "px)";
-      // The window is as wide as what is passing through it.
-      var i0 = Math.min(steps, Math.floor(q)), i1 = Math.min(steps, i0 + 1), f = q - i0;
-      var w = sizes[i0] + (sizes[i1] - sizes[i0]) * f;
-      var grow = Math.min(1, (now - t0) / 380);
+      // After a stall it carries on from where it was.
+      if (now - last > 60) { t0 += now - last - 60; last = now - 60; }
+      var t = now - t0;
+      turn(Math.round(t) - Math.round(last - t0), Math.round(t));
+      var dt = now - last;
+      last = now;
+      // Seen through the window, a held number sits almost still and the snap takes all
+      // the travel. Exact at every whole number.
+      var q = from + x - STILL * Math.sin(2 * Math.PI * x) / (2 * Math.PI);
+      var sp = Math.abs(v * (1 - STILL * Math.cos(2 * Math.PI * x)));
+      // Once it has landed, the window opens past the letters so their glow comes back.
+      var open = Math.min(1, Math.max(0, (t - T - 40) / 110));
+      if (open) dial.style.setProperty("--room", (0.3 * open).toFixed(3) + "em");
+      faces.forEach(function (s, i) {
+        var d = i - q;
+        d -= N * Math.round(d / N);
+        var c = Math.cos(d * FACE);
+        if (c < 0.05) { s.style.visibility = "hidden"; return; }
+        s.style.visibility = "visible";
+        s.style.transform = "translateY(" + (R * Math.sin(d * FACE)).toFixed(2) + "px) scaleY(" + c.toFixed(4) + ")";
+        // Each face darkens as it turns away from the front.
+        // While a number is held it is alone in the window; the ones beside it only
+        // come in with the snap.
+        var lit = c * c, far = Math.abs(d);
+        if (far > 0.5) lit *= t > T ? 0 : Math.min(1, Math.max((0.75 - far) / 0.25, sp / 25 - 0.4, 0));
+        s.style.opacity = lit.toFixed(3);
+      });
+      // The window is as wide as what is passing through it. It opens early for a longer
+      // word and closes late behind one, so letters are not cut off while they show.
+      var i0 = Math.floor(q), f = q - i0, a = sizeAt(i0), b = sizeAt(i0 + 1);
+      var w = a + (b - a) * (b > a ? 1 - Math.pow(1 - f, 1.25) : Math.pow(f, 1.8));
+      var grow = Math.min(1, t / 120);
       word.style.width = (fromWidth + (w - fromWidth) * (1 - Math.pow(1 - grow, 3))).toFixed(1) + "px";
       if (word.style.marginRight) word.style.marginRight = grow >= 1 ? "" : (-gap * Math.pow(1 - grow, 3)).toFixed(1) + "px";
-      // Vertical motion blur from the dial's own speed: it eases off as each
-      // number catches in its detent and streaks between them.
-      var px = Math.min(maxBlur, (vs / vmax) * maxBlur);
-      if (mb && px > 0.4) { mb.setAttribute("stdDeviation", "0 " + px.toFixed(1)); reel.classList.add("is-blurred"); }
+      // Vertical motion blur from the drum's own speed: a long streak through each snap,
+      // easing as a number catches. Only EIGHT comes fully sharp.
+      // It builds at once and trails off, so a number arrives out of its own streak.
+      var px = Math.min(H * 0.95, sp * H / 60 * 2.4 * sp / (sp + 7));
+      px = smear = Math.max(px, smear * Math.exp(-dt / 20));
+      if (mb && px > 0.5) { mb.setAttribute("stdDeviation", "0 " + px.toFixed(1)); if (glow) glow.setAttribute("slope", (1 + Math.min(0.8, px / H)).toFixed(2)); reel.classList.add("is-blurred"); }
       else reel.classList.remove("is-blurred");
-      if (t < 1) { requestAnimationFrame(frame); return; }
+      // The rest of the line is knocked sideways by each snap, and streaks sideways for it.
+      var ww = parseFloat(word.style.width) + (parseFloat(word.style.marginRight) || 0);
+      var hx = wide < 0 || dt <= 0 ? 0 : Math.min(H * 0.6, Math.abs(ww - wide) / dt * 16.7 * 0.9);
+      wide = ww;
+      push = Math.max(hx, push * Math.exp(-dt / 22));
+      var on = hb && push > 0.6;
+      if (on) { hb.setAttribute("stdDeviation", push.toFixed(1) + " 0"); if (hglow) hglow.setAttribute("slope", (1 + Math.min(0.6, push / H)).toFixed(2)); }
+      pushed.forEach(function (e) { e.classList.toggle("is-pushed", !!on); });
+      // Turned by a tap on a phone that can vibrate, each number is felt too.
+      if (buzz && navigator.vibrate && x >= clicked + 0.9) { clicked++; navigator.vibrate(clicked === steps ? 16 : 8); }
+      if (t < T + 160) { requestAnimationFrame(frame); return; }
       // Settled on EIGHT: hand back plain text in the same place.
-      reel.remove();
+      dial.remove();
+      pushed.forEach(function (e) { e.classList.remove("is-pushed"); });
       word.classList.remove("is-reeling");
       word.style.width = "";
       word.textContent = "EIGHT";
@@ -507,7 +517,7 @@ window.__revealsReady = true;
   }
 
   // The space after the number belongs to it: folded away while it is hidden, so
-  // "YEARS IN 3D." starts on the margin, and opened again as the reel starts.
+  // "YEARS IN 3D." starts on the margin, and opened again as the drum starts.
   var gap = 0;
   (function () {
     var n = word.nextSibling;
@@ -528,7 +538,7 @@ window.__revealsReady = true;
       clearTimeout(still);
       window.removeEventListener("scroll", ready);
       word.removeEventListener("focus", go);
-      roll(WORDS, 0);
+      roll(0, N - 1, 0, false);
     }
     function inView() {
       var r = head.getBoundingClientRect();
@@ -545,17 +555,17 @@ window.__revealsReady = true;
     window.addEventListener("scroll", ready, { passive: true });
     // Reached by keyboard: it turns at once, so focus never lands on an empty word.
     word.addEventListener("focus", go);
-    // Already on screen and nobody scrolls: it still gets it.
-    setTimeout(function () { if (inView()) go(); }, 2500);
+    // Already on screen and nobody scrolls (a jump that landed here): same check now.
+    ready();
   }
 
-  // A click rolls it round: from EIGHT, through ONE, back to EIGHT.
+  // A click turns it once round: from EIGHT, through ONE, back to EIGHT.
   word.addEventListener("keydown", function (e) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); word.click(); }
   });
   word.addEventListener("click", function () {
     if (running) return;
-    roll(["EIGHT"].concat(WORDS), word.getBoundingClientRect().width);
+    roll(-1, N - 1, word.getBoundingClientRect().width, true);
   });
 
   if (head.classList.contains("is-in")) return;
@@ -619,7 +629,7 @@ window.__revealsReady = true;
 (function () {
   var page = document.querySelector(".page");
   if (!page || !window.PointerEvent) return;
-  var targets = ".contact-link, .archive-band, .concept-tile, .split, .tile-gt002";
+  var targets = ".contact-link, .concept-tile, .split, .tile-gt002";
   var hot = null, want = null, timer = 0, late = 0, travel = 0, px = null, py = null;
 
   function set(el) {
@@ -669,11 +679,21 @@ window.__revealsReady = true;
   window.addEventListener("blur", function () { set(null); });
 })();
 
-// Email links (the contact square and "Get in touch" in the intro) open a new
+// A project row opens its project from anywhere except its words, so those can be
+// selected and copied. The photograph is the real link; this covers the rest.
+Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row) {
+  var link = row.querySelector(".tile-link");
+  if (link) row.addEventListener("click", function (e) {
+    if (e.target.closest("a,.split-text > *") || String(window.getSelection())) return;
+    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
+  });
+});
+
+// Email links (the contact square and the "Get in touch" button) open a new
 // email and copy the address, because a mailto link does nothing on a machine
 // without a mail app. A short note says which happened.
 (function () {
-  var links = document.querySelectorAll(".contact-mailto, .intro-mail");
+  var links = document.querySelectorAll(".contact-mailto, .contact-btn");
   if (!links.length) return;
   var say = document.querySelector(".contact-links [role=status]");
   Array.prototype.forEach.call(links, function (a) {
@@ -781,7 +801,9 @@ window.__revealsReady = true;
     });
   }
   if (!calm && rows.length) {
-    window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(scrub); } }, { passive: true });
+    // The edge light runs this itself, so light and edge move in the same frame.
+    window.__scrub = function () { if (queued) scrub(); };
+    window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(window.__scrub); } }, { passive: true });
     window.addEventListener("resize", scrub);
     scrub();
   }
@@ -866,6 +888,10 @@ window.__revealsReady = true;
     // Measured along the ray instead, the falloff bends where the rays switch
     // edges at a corner and shows as a diagonal crease.
     "  vec2 ex=max(vec2(ax-hw, ay-hh), 0.0); bool inside=ex.x<=0.0 && ex.y<=0.0;",
+    // Behind the photo there is nothing to light, and the rays all meet at its centre:
+    // a photo painted a moment late in a scroll let them show. Only a thin rim is kept,
+    // so no gap opens while the edge moves.
+    "  if(min(hw-ax,hh-ay)>8.0) discard;",
     "  vec2 E=C+u*t; float dist=length(ex);",
     "  float k=uL*0.77; float I=inside?1.0:1.0/(1.0+(dist/k)*(dist/k))*max(0.0,1.0-pow(dist/uM,2.0));",
     "  if(I<0.003) discard;",
@@ -919,37 +945,56 @@ window.__revealsReady = true;
   var VS2 = "#version 300 es\nuniform vec4 uBox;out vec2 q;void main(){q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));gl_Position=vec4(mix(uBox.xy,uBox.zw,q),0.0,1.0);}";
   var FS2 = "#version 300 es\nprecision highp float;uniform sampler2D uPic;uniform float uGain;in vec2 q;out vec4 o;void main(){o=texture(uPic,q)*uGain;}";
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; }
-  var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
-  if (!vs || !fs) { cv.remove(); return; }
-  var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.remove(); return; }
-  var prog2 = gl.createProgram(); gl.attachShader(prog2, sh(gl.VERTEX_SHADER, VS2)); gl.attachShader(prog2, sh(gl.FRAGMENT_SHADER, FS2)); gl.linkProgram(prog2);
-  if (!gl.getProgramParameter(prog2, gl.LINK_STATUS)) { cv.remove(); return; }
-  gl.useProgram(prog);
-  var U = {}; ["uSum","uTW","uRect","uOrg","uH","uDpr","uRes","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-  var uBox = gl.getUniformLocation(prog2, "uBox"), uGain = gl.getUniformLocation(prog2, "uGain"), fbo = gl.createFramebuffer();
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.uniform1i(U.uSum, 0);
+  // Everything that lives on the GPU. Run once now, and again if the browser drops the
+  // graphics context (phones do it to tabs in the background) and later gives it back.
+  var prog, prog2, U, uBox, uGain, fbo;
+  function build() {
+    var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return false;
+    prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    prog2 = gl.createProgram(); gl.attachShader(prog2, sh(gl.VERTEX_SHADER, VS2)); gl.attachShader(prog2, sh(gl.FRAGMENT_SHADER, FS2)); gl.linkProgram(prog2);
+    if (!gl.getProgramParameter(prog2, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    U = {}; ["uSum","uTW","uRect","uOrg","uH","uDpr","uRes","uN","uNT","uNR","uLine","uBeyondRight","uHoriz","uL","uM"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    uBox = gl.getUniformLocation(prog2, "uBox"); uGain = gl.getUniformLocation(prog2, "uGain"); fbo = gl.createFramebuffer();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(U.uSum, 0);
+    return true;
+  }
+  if (!build()) { cv.remove(); return; }
   var TW = 1024;
   window.__edgeGL = true;
 
-  function insets(el) {
-    var m = /^inset\(([^)]*)\)/.exec(getComputedStyle(el).clipPath || "");
+  // The photo's cut (top, right, bottom, left) in pixels. Halfway through a wipe the
+  // browser gives it as a sum, calc(40% + 12px), so each part is added up.
+  function cut(clip, w, h) {
+    var m = /^inset\((.*)\)$/.exec(clip || "");
     if (!m) return [0, 0, 0, 0];
-    var v = m[1].split(/\s+/).map(function (s) { return parseFloat(s) || 0; });
+    var v = (m[1].split(" round ")[0].match(/calc\([^)]*\)|\S+/g) || []).slice(0, 4);
     while (v.length < 4) v.push(v[v.length === 1 ? 0 : v.length - 2]);
-    return v;
+    return v.map(function (t, i) {
+      var sum = 0;
+      t.replace(/([+-]?)\s*(\d*\.?\d+(?:e-?\d+)?)(px|%)/g, function (_, sign, n, unit) {
+        sum += (sign === "-" ? -1 : 1) * n * (unit === "%" ? (i % 2 ? w : h) / 100 : 1);
+      });
+      return sum;
+    });
   }
   function px(v) { return parseFloat(v) || 0; }
 
   var st = rows.map(function (row) {
     var media = row.querySelector(".split-media"), fill = media && media.querySelector(".fill");
     var img = fill && fill.querySelector("img");
-    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, inAt: 0 };
-    if (img && !img.complete) img.addEventListener("load", function () { s.key = ""; wake(600); });
-    if (fill) fill.addEventListener("transitionend", function (e) {
-      if (e.propertyName === "clip-path" && media.classList.contains("is-in") && !s.open) { s.open = true; wake(900); }
-    });
+    var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, rest: 0, was: -1 };
+    // Its colours are read once, in an idle moment after it loads, so the wipe never waits.
+    function ready() {
+      (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () {
+        img.decode().then(function () { cache(s, media.getBoundingClientRect(), density()); }).catch(function () {});
+      });
+    }
+    if (img && img.complete && img.naturalWidth) ready();
+    else if (img) img.addEventListener("load", function () { s.key = ""; wake(600); ready(); });
     return s;
   });
   var off = document.createElement("canvas"), oc = off.getContext("2d", { willReadFrequently: true });
@@ -973,19 +1018,21 @@ window.__revealsReady = true;
   }
   // Border of the visible photo as a loop of running sums (top, right, bottom
   // reversed, left reversed), doubled so a window can wrap round a corner.
-  function sample(s, mb, vis, dpr) {
+  // It is read along src, the photo as it will stand, and spread over vis, what shows.
+  function sample(s, mb, vis, src, dpr) {
     cache(s, mb, dpr);
     var tr = (getComputedStyle(s.img).translate || "0px").split(" "), tx = px(tr[0]), ty = px(tr[1]);
     var nT = Math.max(1, Math.round((vis[2] - vis[0]) * dpr)), nR = Math.max(1, Math.round((vis[3] - vis[1]) * dpr));
-    var bx0 = (vis[0] - mb.left - s.ox0 - tx) * dpr, by0 = (vis[1] - mb.top - s.oy0 - ty) * dpr;
+    var bx0 = (src[0] - mb.left - s.ox0 - tx) * dpr, by0 = (src[1] - mb.top - s.oy0 - ty) * dpr;
+    var kx = (src[2] - src[0]) * dpr / nT, ky = (src[3] - src[1]) * dpr / nR;
     var buf = s.buf, bw = s.bw, bh = s.bh;
     function at(x, y) { x = Math.max(0, Math.min(bw - 1, Math.round(x))); y = Math.max(0, Math.min(bh - 1, Math.round(y))); return (y * bw + x) * 4; }
     var n = 2 * nT + 2 * nR, seq = new Float32Array(n * 3), k2 = 0, i;
     function put(q) { seq[k2++] = buf[q]; seq[k2++] = buf[q + 1]; seq[k2++] = buf[q + 2]; }
-    for (i = 0; i < nT; i++) put(at(bx0 + i, by0));
-    for (i = 0; i < nR; i++) put(at(bx0 + nT - 1, by0 + i));
-    for (i = nT - 1; i >= 0; i--) put(at(bx0 + i, by0 + nR - 1));
-    for (i = nR - 1; i >= 0; i--) put(at(bx0, by0 + i));
+    for (i = 0; i < nT; i++) put(at(bx0 + i * kx, by0));
+    for (i = 0; i < nR; i++) put(at(bx0 + (nT - 1) * kx, by0 + i * ky));
+    for (i = nT - 1; i >= 0; i--) put(at(bx0 + i * kx, by0 + (nR - 1) * ky));
+    for (i = nR - 1; i >= 0; i--) put(at(bx0, by0 + i * ky));
     var tot = 2 * n + 1, H = Math.ceil(tot / TW), data = new Float32Array(TW * H * 4), r = 0, g = 0, b = 0;
     for (i = 1; i < tot; i++) {
       var q = ((i - 1) % n) * 3; r += seq[q]; g += seq[q + 1]; b += seq[q + 2];
@@ -997,22 +1044,15 @@ window.__revealsReady = true;
     s.n = n; s.nT = nT; s.nR = nR;
   }
 
-  // The photo's wipe-in moves a cut through the middle of the picture: lighting
-  // that cut throws streaks. So the light waits until the photo has opened.
-  function dur(list) { return (list || "0s").split(",").map(function (v) { return parseFloat(v) * (/ms/.test(v) ? 1 : 1000) || 0; }); }
-  function opened(s, now) {
-    if (s.open) return true;
-    if (!document.documentElement.classList.contains("js") || document.documentElement.classList.contains("reveals-failed")) return (s.open = true);
-    if (!s.media.classList.contains("is-in")) { s.inAt = 0; return false; }
-    if (!s.inAt) {
-      s.inAt = now;
-      var cs = getComputedStyle(s.fill), d = dur(cs.transitionDuration), l = dur(cs.transitionDelay), props = (cs.transitionProperty || "").split(","), m = 0;
-      props.forEach(function (p, i) { p = p.trim(); if (p === "clip-path" || p === "all") m = Math.max(m, d[i % d.length] + l[i % l.length]); });
-      s.wait = m;
-      if (m > 0) setTimeout(function () { wake(900); }, m + 30);
-    }
-    if (now - s.inAt >= s.wait + 30) s.open = true;
-    return s.open;
+  // The photo's wipe-in moves a cut through the middle of the picture. The light stays
+  // on that moving edge, but takes the colours of the edge the photo will stop at:
+  // the colours in between race past and would throw streaks. Null once it has opened.
+  function settling(s, w, h) {
+    if (s.open || !s.fill.getAnimations) return null;
+    var a = s.fill.getAnimations().filter(function (t) { return t.transitionProperty === "clip-path"; })[0];
+    if (!a) return null;
+    var k = a.effect.getKeyframes();
+    return cut(k[k.length - 1].clipPath, w, h);
   }
   // Draws one row's light, at full strength, into the row's own picture. The picture
   // covers the photo plus the light's reach, and knows its place in the page (px, py,
@@ -1055,9 +1095,11 @@ window.__revealsReady = true;
   // A phone's screen has up to 3 pixels per point. The light is a soft glow: at 1.5 it
   // looks the same at that size, for a quarter of the work.
   var coarse = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
+  function density() { var d = window.devicePixelRatio || 1; return coarse ? Math.min(d, 1.5) : d; }
   function frame(now) {
-    var dpr = window.devicePixelRatio || 1, vw = window.innerWidth, vh = window.innerHeight;
-    if (coarse) dpr = Math.min(dpr, 1.5);
+    // On phones the photo's edge follows the scroll: settle it before measuring it.
+    if (window.__scrub) window.__scrub();
+    var dpr = density(), vw = window.innerWidth, vh = window.innerHeight;
     // The canvas lives in the page, not on the window, with a margin above and
     // below the screen: the browser scrolls it together with the photos, so the
     // light never trails a frame behind them; each redraw just re-centres it.
@@ -1070,22 +1112,29 @@ window.__revealsReady = true;
       if (!s.img || !s.img.complete || !s.img.naturalWidth) return;
       var rb = s.row.getBoundingClientRect(), mb = s.media.getBoundingClientRect();
       var L = Math.max(60, Math.min(320, rb.width * 0.11)), M = L * 4;
-      var target = opened(s, now) ? (s.row.classList.contains("is-hot") ? 1 : 0.85) : 0;
-      // The first light comes up gently once the photo has opened; hover is quicker.
-      s.gain += (target - s.gain) * Math.min(1, dt / (s.gain < 0.8 && target > s.gain ? 380 : 160));
-      if (Math.abs(target - s.gain) > 0.004) moving = true; else s.gain = target;
-      if (rb.bottom + M < -pad || rb.top - M > vh + pad || s.gain < 0.004) {
+      if (rb.bottom + M < -pad || rb.top - M > vh + pad) {
         // Well away from the screen, its picture is let go.
         if (s.pic && (rb.bottom + M < -2 * vh || rb.top - M > 3 * vh)) { gl.deleteTexture(s.pic); s.pic = null; s.drawn = ""; }
         return;
       }
-      var ins = insets(s.fill), fb = s.fill.getBoundingClientRect();
-      var vis = [Math.max(fb.left + ins[3], mb.left), Math.max(fb.top + ins[0], mb.top), Math.min(fb.right - ins[1], mb.right), Math.min(fb.bottom - ins[2], mb.bottom)];
-      if (vis[2] - vis[0] < 2 || vis[3] - vis[1] < 2) return;
+      var fb = s.fill.getBoundingClientRect(), ins = cut(getComputedStyle(s.fill).clipPath, fb.width, fb.height);
+      function seen(c) { return [Math.max(fb.left + c[3], mb.left), Math.max(fb.top + c[0], mb.top), Math.min(fb.right - c[1], mb.right), Math.min(fb.bottom - c[2], mb.bottom)]; }
+      var vis = seen(ins), side = ins[1] + ins[3];
+      if (vis[2] - vis[0] < 2 || vis[3] - vis[1] < 2) { s.gain = 0; return; }
+      var fin = settling(s, fb.width, fb.height), src = fin ? seen(fin) : vis;
+      if (!fin) s.open = true;
+      // The strength is read off the photo itself, so it cannot lag behind it: from
+      // nothing to 0.85 over the first quarter of the wipe, then up to 1 as the last
+      // strip opens under the pointer (or, on phones, in the middle of the screen).
+      if (fin) s.rest = fin[1] + fin[3]; else if (side > s.rest) s.rest = side;
+      var wide = Math.min(1, (vis[2] - vis[0]) / Math.max(1, (src[2] - src[0]) * 0.25));
+      s.gain = (0.85 + 0.15 * (s.rest > 2 ? Math.max(0, 1 - side / s.rest) : 1)) * wide * (parseFloat(getComputedStyle(s.media).opacity) || 0);
+      if (side !== s.was) { s.was = side; moving = true; }
+      if (s.gain < 0.004) return;
       // Re-sample the border only when what shows of the photo changes.
       var tr = getComputedStyle(s.img).translate || "";
-      var key = [vis[0] - mb.left, vis[1] - mb.top, vis[2] - vis[0], vis[3] - vis[1], mb.width, mb.height, dpr].map(function (v) { return Math.round(v * 2); }).join(",") + tr;
-      if (key !== s.key) { sample(s, mb, vis, dpr); s.key = key; }
+      var key = [vis[0] - mb.left, vis[1] - mb.top, vis[2] - vis[0], vis[3] - vis[1], mb.width, mb.height, src[0] - vis[0], src[2] - vis[2], dpr].map(function (v) { return Math.round(v * 2); }).join(",") + tr;
+      if (key !== s.key) { sample(s, mb, vis, src, dpr); s.key = key; }
       // line: [position across the line, start along it, end along it, on]. A vertical
       // line runs down beside the words; a horizontal one (phones, words stacked
       // under the photo) lies across their top, and is passed with x and y swapped.
@@ -1152,6 +1201,14 @@ window.__revealsReady = true;
     if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
   }
   wake(1500);
+  // Without preventDefault the browser never gives a dropped context back.
+  cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); });
+  cv.addEventListener("webglcontextrestored", function () {
+    if (!build()) return;
+    st.forEach(function (s) { s.tex = gl.createTexture(); s.pic = null; s.key = s.drawn = ""; s.res = 0; });
+    drawnSig = "";
+    wake(1200);
+  });
   window.addEventListener("load", function () { wake(1200); });
   window.addEventListener("resize", function () { st.forEach(function (s) { s.key = ""; }); wake(500); });
   window.addEventListener("scroll", function () { wake(250); }, { passive: true });

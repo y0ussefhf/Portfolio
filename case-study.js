@@ -1,14 +1,11 @@
-// GT-002 case study. The film works like the homepage: it never starts by itself,
-// so a visitor on mobile data is not charged for a film they did not ask for. Play
-// opens it from the beginning with sound and Vimeo's own controls; when it ends,
-// the still comes back. If Vimeo is blocked, Play goes to Behance.
+// The GT-002 film, from Vimeo. It never starts by itself: a film playing on arrival
+// costs a visitor on mobile data real money, so the still stands until someone chooses
+// to watch. Watching starts from the beginning with sound and hands over Vimeo's own
+// controls; when it ends, the still comes back.
 (function () {
-  var box = document.getElementById("film");
-  var play = box && box.querySelector(".film-play"), pause = box && box.querySelector(".film-pause");
-  if (!play || !pause) return;
-  var V = "https://player.vimeo.com", frame = null, ready = false, watching = false, held = false, seen = true, shown = 0;
-  var icons = { pause: pause.innerHTML, play: play.querySelector("svg").outerHTML };
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var box = document.querySelector("#film"), play = box && box.querySelector(".film-play");
+  if (!play) return;
+  var V = "https://player.vimeo.com", frame = null, ready = false;
 
   function tell(method, value) {
     if (!ready || !frame || !frame.contentWindow) return;
@@ -16,46 +13,31 @@
     if (value !== undefined) m.value = value;
     frame.contentWindow.postMessage(JSON.stringify(m), V);
   }
-  function load(muted, again) {
-    if (frame) frame.remove();
+  function stop() {
+    if (!frame) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    box.classList.remove("is-watching");
+    frame.remove();
+    frame = null;
+    play.focus({ preventScroll: true });
+  }
+  function watch() {
+    if (frame) return;
     ready = false;
-    frame = document.createElement("iframe");
+    var mine = frame = document.createElement("iframe");
     frame.className = "film-player";
     frame.title = "GT-002, original automotive concept film";
     frame.allow = "autoplay; fullscreen; picture-in-picture";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0" +
-      (muted ? "&muted=1&loop=1&controls=0" + (again ? "" : "#t=11s") : "");
-    if (muted) { frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); }
+    frame.src = V + "/video/1173690525?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&badge=0&dnt=1&autopause=0";
+    box.classList.add("is-watching");
     box.insertBefore(frame, play);
-  }
-  function hold(on) {
-    held = on;
-    tell(on ? "pause" : "play");
-    pause.innerHTML = on ? icons.play : icons.pause;
-    pause.setAttribute("aria-label", on ? "Play the film" : "Pause the film");
-  }
-  function ambient() {
-    watching = false;
-    box.classList.remove("is-watching", "is-playing");
-    pause.hidden = true;
-    if (held) hold(false);
-    if (frame) frame.remove();
-    frame = null;
-  }
-  function watch() {
-    watching = true;
-    clearTimeout(shown);
-    pause.hidden = true;
-    box.classList.add("is-watching", "is-playing");
-    load(false);
     frame.focus({ preventScroll: true });
     // Vimeo blocked or down: back to the still, and Play becomes the Behance link.
     setTimeout(function () {
-      if (!watching || ready) return;
-      calm = true;
+      if (frame !== mine || ready) return;
       play.dataset.out = "1";
-      ambient();
+      stop();
     }, 7000);
   }
   window.addEventListener("message", function (e) {
@@ -64,23 +46,9 @@
     try { if (typeof d === "string") d = JSON.parse(d); } catch (x) { return; }
     if (d.event === "ready" && !ready) {
       ready = true;
-      ["timeupdate", "playProgress", "ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
-      if (!seen && !watching) tell("pause");
+      ["ended", "finish"].forEach(function (n) { tell("addEventListener", n); });
     }
-    // The first report comes once frames are really moving, so the still can go.
-    if ((d.event === "timeupdate" || d.event === "playProgress") && !watching && !box.classList.contains("is-playing") && !shown) {
-      shown = setTimeout(function () {
-        shown = 0;
-        if (watching) return;
-        box.classList.add("is-playing");
-        pause.hidden = false;
-      }, 60);
-    }
-    if ((d.event === "ended" || d.event === "finish") && watching) {
-      if (document.fullscreenElement) document.exitFullscreen();
-      ambient();
-      play.focus({ preventScroll: true });
-    }
+    if (d.event === "ended" || d.event === "finish") stop();
   });
   // Reaching for the film opens the connections it will need, so it starts as fast as
   // if the page had opened them on arrival, at no cost to everyone who never plays it.
@@ -94,13 +62,10 @@
     e.preventDefault();
     watch();
   });
-  pause.addEventListener("click", function () { hold(!held); });
-  // Nothing plays off screen.
+  // It pauses when it is scrolled away.
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (en) {
-      seen = en[0].intersectionRatio > 0.15;
-      if (!seen) tell("pause");
-      else if (!watching && !held) tell("play");
+      if (en[0].intersectionRatio <= 0.15) tell("pause");
     }, { threshold: [0, 0.15, 0.3] }).observe(box);
   }
 })();
