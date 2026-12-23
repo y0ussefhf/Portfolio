@@ -351,12 +351,15 @@ html{scroll-behavior:smooth}
   :is(.split-left,.split-daftpunk) .split-copy{translate:calc(-1 * var(--edge)) 0}
   .split:is(.is-hot,:has(:focus-visible)) .split-copy{translate:0 0}
   .page{--dim:brightness(0.62)}
-  .hero-film,.intro,.archive,.about,.experience,.footer-row{transition:filter var(--ease)}
+  .hero-film,.archive,.footer-row{transition:filter var(--ease)}
+  .experience::after{transition:filter var(--ease)}
+  :is(.intro,.about,.experience)>*{transition:filter var(--ease)}
+  .js :is(.intro,.about,.experience)>[data-reveal]{transition:filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
   .nav > :is(.logo,.nav-links){transition:opacity var(--ease)}
   .split .split-media{transition:filter var(--ease),opacity 0.9s cubic-bezier(0.16,1,0.3,1)}
   .js :is(.work-heading,.concepts-heading,.contact-title)[data-reveal]{transition:filter var(--ease),transform 0.9s cubic-bezier(0.16,1,0.3,1) var(--d,0ms)}
   .page:has(.is-hot){
-    & :is(.hero-film,.intro,.work-heading,.tile-gt002,.archive,.about,.experience,.concept-tile,.contact-title,.contact-link,.footer-row):not(.is-hot,:has(.is-hot)){filter:var(--dim)}
+    & :is(.hero-film,.work-heading,.tile-gt002,.archive,.concept-tile,.contact-title,.contact-link,.footer-row):not(.is-hot,:has(.is-hot)){filter:var(--dim)}
     & .concepts:not(.is-hot,:has(.is-hot)) .concepts-heading{filter:var(--dim)}
     & .split:not(.is-hot,:has(.is-hot)) :is(.split-media,.split-copy){filter:var(--dim)}
     & .nav > :is(.logo,.nav-links):not(:hover){opacity:0.75}
@@ -432,7 +435,7 @@ html{scroll-behavior:smooth}
 .contact-icon{width:1.25em;font-size:1em}
 .contact-icon svg{width:1em;height:1em;display:block}
 @media (min-width:769px) and (max-width:1100px){.contact-links{grid-template-columns:1fr}}
-.page:has(.is-hot) :is(.about,.experience,.intro):not(.is-hot){filter:brightness(0.78)}
+.page:has(.is-hot) :is(.about,.experience,.intro):not(.is-hot)>*,.page:has(.is-hot) .experience::after{filter:brightness(0.78)}
 :root{--hero:min(92vh,56.25vw)}
 #main{scroll-margin-top:var(--nav)}
 #main:focus{outline:none}
@@ -944,7 +947,7 @@ body{font-family:'Outfit',sans-serif;font-variation-settings:normal}
 .opening .intro > .intro-row{--od:0.8s}
 .opening.is-curtain .intro > :not(.intro-name){clip-path:inset(-1.5em 100% -3em -8vw);transform:translate3d(calc(-1*clamp(40px,6vw,96px)),0,0);transition:none}
 picture{display:contents}
-.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
+.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;mix-blend-mode:normal;will-change:auto;display:block}
 .grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .split-roles{gap:4px 0.4em}
 .split-roles li{display:block}
@@ -1070,3 +1073,5 @@ picture{display:contents}
 .about-artist .nb{white-space:nowrap}
 @media (min-width:769px){.about-artist{grid-column:1;padding-top:0.28em}.about-artist .nb{display:block}}
 @media (max-width:768px){.about-artist{flex:1 1 100%}}
+:where(.intro,.about,.experience,.contact,.plain,.lost)>:where(*),:where(.work-heading,.split-copy,.concepts-heading,.archive){position:relative}
+:is(.intro,.about,.experience,.contact,.plain,.lost)>*,.work-heading,.split .split-copy,.concepts-heading,.archive{z-index:3}

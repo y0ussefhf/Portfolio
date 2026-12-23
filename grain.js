@@ -3,18 +3,19 @@
   if (!g) return;
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var STRENGTH = parseFloat(getComputedStyle(g).opacity) || 0.11;
+  var GROUND = (getComputedStyle(g.parentNode).backgroundColor.match(/[\d.]+/g) || [28, 18, 12]).slice(0, 3).map(function (v) { return v / 255; });
   var VS = "#version 300 es\nvoid main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.0-1.0,0.0,1.0);}";
   var FS = [
     "#version 300 es",
     "precision highp float;",
-    "uniform sampler2D uSeed, uSlow; uniform float uT; uniform vec2 uOff; uniform float uDens; uniform float uBar; out vec4 o;",
+    "uniform sampler2D uSeed, uSlow; uniform float uT; uniform vec2 uOff; uniform float uDens; uniform float uBar; uniform vec3 uGround; out vec4 o;",
     "void main(){",
     "  ivec2 p=ivec2(gl_FragCoord.xy+uOff);",
     "  vec4 a=texelFetch(uSeed, p&511, 0), c=texelFetch(uSlow, (p+ivec2(173,291))&511, 0);",
     "  vec3 w=abs(fract(vec3(a.xy,c.w)+uT*(5.0+9.0*a.zwx))*4.0-2.0)-1.0;",
     "  float v=((w.x+w.y+w.z)*0.9*0.98 + (c.x-0.5)*1.0)*46.0/255.0;",
     "  vec3 n=vec3(v)+vec3((c.y-0.5)*0.11,0.0,(c.z-0.5)*0.11);",
-    "  if(uBar<=0.0){ o=vec4((0.5+n)*uDens,uDens); return; }",
+    "  if(uBar<=0.0){ vec3 q=2.0*n*uDens; o=vec4(max(q,0.0)*uGround*1.5, max(-q.g,0.0)); return; }",
     "  vec3 k=2.0*n*uDens; float th=0.22*uDens;",
     "  o=vec4(th*(0.5+n)+max(k,0.0)*uBar*vec3(1.0,0.62,0.4), th+max(-k.g,0.0));",
     "}"].join("\n");
@@ -41,7 +42,7 @@
     var gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
     if (!gl) return null;
     function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-    var uT, uOff, uDens, uBar;
+    var uT, uOff, uDens, uBar, uGround;
     function build() {
       var pr = gl.createProgram();
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
@@ -55,7 +56,7 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       });
       gl.uniform1i(gl.getUniformLocation(pr, "uSlow"), 1);
-      uT = gl.getUniformLocation(pr, "uT"); uOff = gl.getUniformLocation(pr, "uOff"); uDens = gl.getUniformLocation(pr, "uDens"); uBar = gl.getUniformLocation(pr, "uBar");
+      uT = gl.getUniformLocation(pr, "uT"); uOff = gl.getUniformLocation(pr, "uOff"); uDens = gl.getUniformLocation(pr, "uDens"); uBar = gl.getUniformLocation(pr, "uBar"); uGround = gl.getUniformLocation(pr, "uGround");
       return true;
     }
     if (!build()) return null;
@@ -65,7 +66,7 @@
       size: function (w, h, ox, oy) {
         if (cv.width !== w) cv.width = w;
         if (cv.height !== h) cv.height = h;
-        gl.viewport(0, 0, w, h); gl.uniform2f(uOff, ox, oy); gl.uniform1f(uBar, bar ? 0.11 : 0);
+        gl.viewport(0, 0, w, h); gl.uniform2f(uOff, ox, oy); gl.uniform1f(uBar, bar ? 0.11 : 0); gl.uniform3fv(uGround, GROUND);
       },
       draw: function (t, dens, bands) {
         gl.uniform1f(uT, t); gl.uniform1f(uDens, dens);
@@ -148,14 +149,15 @@
     dust.appendChild(s);
     setTimeout(function () { s.remove(); }, Math.random() < 0.5 ? 42 : 84);
   }
-  var last = 0, slow = 0, skip = 0, n = 0, retry = 0, barDue = 0;
+  var last = 0, slow = 0, skip = 0, due = 0, retry = 0, barDue = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     var dt = last ? Math.min(100, t - last) : 16; last = t;
     slow += ((dt > 22 ? 1 : 0) - slow) * 0.05;
     if (slow > 0.6 && skip < 2) { skip++; slow = 0; retry = t + 10000; }
     else if (skip && t > retry && slow < 0.05) { skip--; retry = t + 10000; }
-    if (n++ % (skip + 1)) return;
+    if (t < due - 3) return;
+    due = Math.max(due + (skip + 1) * 1000 / 60, t);
     var s = t / 1000, dens = STRENGTH * (1 + 0.07 * Math.sin(s * 23.1) + 0.05 * Math.sin(s * 37.7 + 1));
     main.draw(s % 1000, dens, bands());
     if (bar && t >= barDue) { bar.draw(s % 1000, dens); barDue = t + 1000 / 24 - 2; }

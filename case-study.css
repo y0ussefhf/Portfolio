@@ -205,8 +205,10 @@ body{font-family:'Outfit',sans-serif}
 .grain{z-index:2}
 .film,.inversion-tile{z-index:3}
 picture{display:contents}
-.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
+.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;mix-blend-mode:normal;will-change:auto;display:block}
 .grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+:where(.hero-title,.hero-credit,.premise-body,.split-copy,.inversion-head,.section-label,.credits-grid,.footer-back){position:relative}
+.hero-title,.hero-credit,.premise-body,.split-copy,.inversion-head,.section-label,.credits-grid,.footer-back{z-index:3}
 @media (max-width:768px){
   :root{--u:var(--gut);--uu:calc(var(--gut)*2);--h:calc(var(--gut)/2)}
   :is(.hero-title,.hero-credit,.premise-lead,.case-copy,.split-title,.inversion-title,.section-label,.credits-grid dt,.credits-grid dd){text-box:trim-both cap alphabetic}

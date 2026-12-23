@@ -361,15 +361,16 @@ window.__revealsReady = true;
     requestAnimationFrame(frame);
   }
   var gap = 0;
-  (function () {
+  function measureGap() {
     var n = word.nextSibling;
     if (!n || n.nodeType !== 3) return;
     var r = document.createRange();
     r.setStart(n, 0); r.setEnd(n, 1);
     gap = r.getBoundingClientRect().width;
-  })();
+  }
   function arm() {
     var started = false;
+    measureGap();
     word.style.width = "0px";
     word.style.opacity = "0";
     word.style.marginRight = (-gap).toFixed(1) + "px";
@@ -732,7 +733,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     var s = { row: row, media: media, fill: fill, img: img, text: row.querySelector(".split-text"), copy: row.querySelector(".split-copy"), tex: gl.createTexture(), pic: null, pw: 0, ph: 0, drawn: "", at: 0, res: 0, key: "", n: 0, nT: 0, nR: 0, gain: 0, open: false, rest: 0, was: -1 };
     function ready() {
       (window.requestIdleCallback || function (f) { setTimeout(f, 200); })(function () {
-        img.decode().then(function () { cache(s, media.getBoundingClientRect(), density()); }).catch(function () {});
+        cache(s, media.getBoundingClientRect(), density());
       });
     }
     if (img && img.complete && img.naturalWidth) ready();
@@ -740,26 +741,60 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     return s;
   });
   var off = document.createElement("canvas"), oc = off.getContext("2d", { willReadFrequently: true });
+  function place(s, mb) {
+    var img = s.img, pos = (getComputedStyle(img).objectPosition || "50% 50%").split(" ");
+    var sc = Math.max(mb.width / img.naturalWidth, mb.height / img.naturalHeight), dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+    return { dw: dw, dh: dh, ox: (mb.width - dw) * (px(pos[0]) / 100), oy: (mb.height - dh) * (px(pos[1] || "50%") / 100) };
+  }
+  var hand = null, asked = {}, ask = 0;
+  function reader(m) {
+    m = m.data;
+    fetch(m.url, { cache: "force-cache" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(function (pic) {
+      var c = new OffscreenCanvas(m.w, m.h).getContext("2d", { willReadFrequently: true });
+      c.imageSmoothingQuality = "medium";
+      c.drawImage(pic, 0, 0, m.w, m.h);
+      var d = c.getImageData(0, 0, m.w, m.h).data;
+      postMessage({ id: m.id, d: d }, [d.buffer]);
+    }).catch(function () { postMessage({ id: m.id }); });
+  }
+  function read(url, w, h, done) {
+    if (!hand) {
+      var src = URL.createObjectURL(new Blob(["onmessage=" + reader], { type: "text/javascript" }));
+      hand = new Worker(src);
+      hand.onmessage = function (m) { var f = asked[m.data.id]; delete asked[m.data.id]; if (f) f(m.data.d); };
+      hand.onerror = function () { var all = asked; asked = {}; Object.keys(all).forEach(function (k) { all[k](); }); };
+    }
+    asked[++ask] = done;
+    hand.postMessage({ id: ask, url: url, w: w, h: h });
+  }
   function cache(s, mb, dpr) {
-    var img = s.img, cs = getComputedStyle(img);
-    var pos = (cs.objectPosition || "50% 50%").split(" "), sc = Math.max(mb.width / img.naturalWidth, mb.height / img.naturalHeight);
-    var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    var key = [mb.width, mb.height, dpr, cs.objectPosition].join(",");
+    var img = s.img, p = place(s, mb), bw = Math.max(1, Math.round(p.dw * dpr)), bh = Math.max(1, Math.round(p.dh * dpr));
+    var key = [bw, bh, img.currentSrc].join(",");
     if (s.ckey === key) return;
-    var bw = Math.max(1, Math.round(dw * dpr)), bh = Math.max(1, Math.round(dh * dpr));
-    off.width = bw; off.height = bh;
-    oc.clearRect(0, 0, bw, bh);
-    oc.drawImage(img, 0, 0, bw, bh);
-    s.buf = oc.getImageData(0, 0, bw, bh).data; s.bw = bw; s.bh = bh;
-    s.ox0 = (mb.width - dw) * (px(pos[0]) / 100); s.oy0 = (mb.height - dh) * (px(pos[1] || "50%") / 100);
     s.ckey = key;
+    function keep(d) { s.buf = d; s.bw = bw; s.bh = bh; s.key = s.drawn = ""; }
+    function here() {
+      off.width = bw; off.height = bh;
+      oc.drawImage(img, 0, 0, bw, bh);
+      keep(oc.getImageData(0, 0, bw, bh).data);
+    }
+    if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap || location.protocol === "file:") { here(); return; }
+    try {
+      read(new URL(img.currentSrc || img.src, location.href).href, bw, bh, function (d) {
+        if (s.ckey !== key) return;
+        if (d) keep(d); else here();
+        wake(300);
+      });
+    } catch (e) { here(); }
   }
   function sample(s, mb, vis, src, dpr) {
     cache(s, mb, dpr);
+    if (!s.buf) return false;
+    var p = place(s, mb), fx = s.bw / p.dw, fy = s.bh / p.dh;
     var tr = (getComputedStyle(s.img).translate || "0px").split(" "), tx = px(tr[0]), ty = px(tr[1]);
     var nT = Math.max(1, Math.round((vis[2] - vis[0]) * dpr)), nR = Math.max(1, Math.round((vis[3] - vis[1]) * dpr));
-    var bx0 = (src[0] - mb.left - s.ox0 - tx) * dpr, by0 = (src[1] - mb.top - s.oy0 - ty) * dpr;
-    var kx = (src[2] - src[0]) * dpr / nT, ky = (src[3] - src[1]) * dpr / nR;
+    var bx0 = (src[0] - mb.left - p.ox - tx) * fx, by0 = (src[1] - mb.top - p.oy - ty) * fy;
+    var kx = (src[2] - src[0]) * fx / nT, ky = (src[3] - src[1]) * fy / nR;
     var buf = s.buf, bw = s.bw, bh = s.bh;
     function at(x, y) { x = Math.max(0, Math.min(bw - 1, Math.round(x))); y = Math.max(0, Math.min(bh - 1, Math.round(y))); return (y * bw + x) * 4; }
     var n = 2 * nT + 2 * nR, seq = new Float32Array(n * 3), k2 = 0, i;
@@ -777,6 +812,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TW, H, 0, gl.RGBA, gl.FLOAT, data);
     s.n = n; s.nT = nT; s.nR = nR;
+    return true;
   }
   function settling(s, w, h) {
     if (s.open || !s.fill.getAnimations) return null;
@@ -869,7 +905,10 @@ Array.prototype.forEach.call(document.querySelectorAll(".split"), function (row)
       if (s.gain < 0.004) return;
       var tr = getComputedStyle(s.img).translate || "";
       var key = [vis[0] - mb.left, vis[1] - mb.top, vis[2] - vis[0], vis[3] - vis[1], mb.width, mb.height, src[0] - vis[0], src[2] - vis[2], dpr].map(function (v) { return Math.round(v * 2); }).join(",") + tr;
-      if (key !== s.key) { sample(s, mb, vis, src, dpr); s.key = key; }
+      if (key !== s.key) {
+        if (!sample(s, mb, vis, src, dpr)) return;
+        s.key = key;
+      }
       var line = [0, 0, 0, 0], beyond = 0, horiz = 0;
       if (s.text) {
         var tb = s.text.getBoundingClientRect(), ps = getComputedStyle(s.text, "::before");
