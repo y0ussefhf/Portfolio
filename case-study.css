@@ -327,8 +327,13 @@ picture{display:contents}
 
 /* The grain is drawn by a shader (grain.js) on this canvas, which replaces the sheet.
    Its strength is in the picture itself. The bar's strip carries its own. */
-.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;will-change:auto;display:block}
+.grain.grain-live{inset:auto;left:0;top:0;width:100%;background:none;opacity:1;mix-blend-mode:normal;will-change:auto;display:block}
 .grain-bar{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+/* Words sit over the grain too: it is laid on as plain light and shade (grain.js),
+   which would speckle bright letters. */
+:where(.hero-title,.hero-credit,.premise-body,.split-copy,.inversion-head,.section-label,.credits-grid,.footer-back){position:relative}
+.hero-title,.hero-credit,.premise-body,.split-copy,.inversion-head,.section-label,.credits-grid,.footer-back{z-index:3}
 
 /* --- Phone grid, 22 Dec 2026: the homepage's rule. One unit, the side margin, between
    everything; two at the top and bottom of a section; half between a label and its value. */

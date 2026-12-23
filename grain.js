@@ -1,12 +1,13 @@
 // Film grain, built to read like a 35mm scan rather than digital noise, and drawn fresh
-// in a shader on every refresh of the screen: 60, 120 or 165 times a second.
+// in a shader 60 times a second, on faster screens too.
 //  - Every pixel has its own grain, which never holds still: its brightness wanders at
 //    film's pace (about 24 changes a second) along a path no two pixels share. Wholly
 //    new noise at 120 a second would blur into an even grey in the eye; wandering at
 //    film's pace keeps the strength it had at 24 frames, and moves smoothly.
 //  - Fine grains plus softer clumps, with a faint per-channel difference like dye
-//    clouds. On the overlay blend it shows most in the midtones and leaves deep
-//    blacks alone, as film does. The overall density breathes slightly.
+//    clouds. It is laid on as plain light and shade: a blend mode would make the
+//    browser read the whole screen back for every frame. The overall density breathes
+//    slightly.
 //  - Now and then a speck of dust sits on a single frame. No fibres: a stray line on
 //    an otherwise clean page read as a glitch, not as film.
 // Reduced motion draws one still frame. Without WebGL 2 a still sheet stands in.
@@ -15,6 +16,7 @@
   if (!g) return;
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var STRENGTH = parseFloat(getComputedStyle(g).opacity) || 0.11;
+  var GROUND = (getComputedStyle(g.parentNode).backgroundColor.match(/[\d.]+/g) || [28, 18, 12]).slice(0, 3).map(function (v) { return v / 255; });
   var VS = "#version 300 es\nvoid main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.0-1.0,0.0,1.0);}";
   // uSeed: per pixel, two starting points and two speeds. uSlow: what hardly moves
   // (soft clumps and their own clock, dye colour), worked out once, below. uOff lines
@@ -22,7 +24,7 @@
   var FS = [
     "#version 300 es",
     "precision highp float;",
-    "uniform sampler2D uSeed, uSlow; uniform float uT; uniform vec2 uOff; uniform float uDens; uniform float uBar; out vec4 o;",
+    "uniform sampler2D uSeed, uSlow; uniform float uT; uniform vec2 uOff; uniform float uDens; uniform float uBar; uniform vec3 uGround; out vec4 o;",
     "void main(){",
     "  ivec2 p=ivec2(gl_FragCoord.xy+uOff);",
     "  vec4 a=texelFetch(uSeed, p&511, 0), c=texelFetch(uSlow, (p+ivec2(173,291))&511, 0);",
@@ -31,11 +33,11 @@
     "  vec3 w=abs(fract(vec3(a.xy,c.w)+uT*(5.0+9.0*a.zwx))*4.0-2.0)-1.0;",
     "  float v=((w.x+w.y+w.z)*0.9*0.98 + (c.x-0.5)*1.0)*46.0/255.0;",
     "  vec3 n=vec3(v)+vec3((c.y-0.5)*0.11,0.0,(c.z-0.5)*0.11);",
-    // The page's layer: grey grain for the overlay blend, at its strength.
-    "  if(uBar<=0.0){ o=vec4((0.5+n)*uDens,uDens); return; }",
-    // The bar's: a blending layer there would cut the glass off from the page behind
-    // it, so this paints what overlay does to a dark ground with ordinary light and
-    // shade. uBar is how bright that ground is.
+    // The page's layer: what overlay does to the page's own dark ground, made of ordinary
+    // light and shade. Shade scales with whatever it lands on; light is set for a little
+    // over uGround, between the bare page and the glows.
+    "  if(uBar<=0.0){ vec3 q=2.0*n*uDens; o=vec4(max(q,0.0)*uGround*1.5, max(-q.g,0.0)); return; }",
+    // The bar's strip, the same way. uBar is how bright the ground is there.
     // (The tint lets 22 percent through, and there the grain lies on as plain grey.)
     "  vec3 k=2.0*n*uDens; float th=0.22*uDens;",
     "  o=vec4(th*(0.5+n)+max(k,0.0)*uBar*vec3(1.0,0.62,0.4), th+max(-k.g,0.0));",
@@ -67,7 +69,7 @@
     var gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
     if (!gl) return null;
     function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
-    var uT, uOff, uDens, uBar;
+    var uT, uOff, uDens, uBar, uGround;
     // Run again if the browser drops the graphics context and later gives it back.
     function build() {
       var pr = gl.createProgram();
@@ -82,7 +84,7 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       });
       gl.uniform1i(gl.getUniformLocation(pr, "uSlow"), 1);
-      uT = gl.getUniformLocation(pr, "uT"); uOff = gl.getUniformLocation(pr, "uOff"); uDens = gl.getUniformLocation(pr, "uDens"); uBar = gl.getUniformLocation(pr, "uBar");
+      uT = gl.getUniformLocation(pr, "uT"); uOff = gl.getUniformLocation(pr, "uOff"); uDens = gl.getUniformLocation(pr, "uDens"); uBar = gl.getUniformLocation(pr, "uBar"); uGround = gl.getUniformLocation(pr, "uGround");
       return true;
     }
     if (!build()) return null;
@@ -92,7 +94,7 @@
       size: function (w, h, ox, oy) {
         if (cv.width !== w) cv.width = w;
         if (cv.height !== h) cv.height = h;
-        gl.viewport(0, 0, w, h); gl.uniform2f(uOff, ox, oy); gl.uniform1f(uBar, bar ? 0.11 : 0);
+        gl.viewport(0, 0, w, h); gl.uniform2f(uOff, ox, oy); gl.uniform1f(uBar, bar ? 0.11 : 0); gl.uniform3fv(uGround, GROUND);
       },
       // bands: the strips [top, bottom] to draw, in drawn pixels; all of it without them.
       draw: function (t, dens, bands) {
@@ -194,17 +196,19 @@
     setTimeout(function () { s.remove(); }, Math.random() < 0.5 ? 42 : 84);
   }
 
-  // Every refresh of the screen. If the device cannot keep up (frames arriving slower
-  // than 45 a second, steadily), the grain gives way first: it draws every second or
-  // third refresh, so scrolling never pays for it. It tries again after ten seconds.
-  var last = 0, slow = 0, skip = 0, n = 0, retry = 0, barDue = 0;
+  // Sixty a second, whatever the screen's rate: the grain wanders at 5 to 14 cycles a
+  // second, so more would cost twice the work and look the same. If the device cannot keep up (frames arriving slower
+  // than 45 a second, steadily), the grain gives way first: it draws at half or a
+  // third of that, so scrolling never pays for it. It tries again after ten seconds.
+  var last = 0, slow = 0, skip = 0, due = 0, retry = 0, barDue = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     var dt = last ? Math.min(100, t - last) : 16; last = t;
     slow += ((dt > 22 ? 1 : 0) - slow) * 0.05;
     if (slow > 0.6 && skip < 2) { skip++; slow = 0; retry = t + 10000; }
     else if (skip && t > retry && slow < 0.05) { skip--; retry = t + 10000; }
-    if (n++ % (skip + 1)) return;
+    if (t < due - 3) return;
+    due = Math.max(due + (skip + 1) * 1000 / 60, t);
     var s = t / 1000, dens = STRENGTH * (1 + 0.07 * Math.sin(s * 23.1) + 0.05 * Math.sin(s * 37.7 + 1));
     main.draw(s % 1000, dens, bands());
     // The bar's strip is so faint that film's rate is plenty, and every change above the

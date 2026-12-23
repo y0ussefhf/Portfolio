@@ -44,7 +44,13 @@
 // script failing to load.
 
 (function () {
-  var DISP_MAP = [255,247,239,231,223,223,224,225,226,226,227,227,228,228,227,226,226,225,223,222,220,219,217,215,214,212,210,209,207,206,204,202,201,199,197,195,194,192,190,188,186,185,183,181,180,178,177,176,174,173,172,170,169,168,167,166,165,164,163,162,161,160,159,158,157,156,155,154,153,152,150,149,148,147,146,145,144,143,142,141,141,140,139,139,138,137,137,136,136,135,134,134,133,133,133,132,132,131,131,131,131,130,130,130,130,130,129,129,129,129,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,128,127,127,126,126,126,125,125,124,124,123,122,122,121,120,120,119,118,118,117,116,116,115,114,114,113,112,111,111,110,109,109,108,107,107,106,105,104,104,103,102,101,100,100,99,98,97,96,95,93,92,91,90,89,87,86,85,83,82,80,79,77,76,74,73,71,69,68,66,64,63,61,59,58,56,54,53,51,50,48,46,45,43,41,39,37,35,33,30,28,26,24,21,19,17,15,13,12,10,9,8,6,5,4,4,3,2,2,1,1];
+  // The three generated pictures, drawn once and kept here as they are: making them on
+  // every visit held the page up as it opened. Each is 8px wide and carries its profile
+  // in alpha. MAP is the bevel; the two masks are solid at the bar's edges and fade to
+  // nothing between a and b of the steps below, so a change to cfg needs new ones.
+  var MAP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAEACAYAAACOKzdSAAABN0lEQVR4AeyZS47DMAxDNXP/A3fTz1O7ZmlAhuDGBmhkIUakGNcB0v+IeH5bSbhBkKuJgAWN9PBHWa45BBQ0hiT07VTmdLBP0xKwopEmbYcH98u1SgdpMM3PMdkgUX8WDSathCU0jGk9WEKDybqE7WAJ9RxWkLAeDiGeQ8fgNYJq2NXXCMpOwftTY86O0v2prCKBFY2fMalHoDI0BTyNOR10fyopwUUjCfVdrftTSQkuGkOEFUyu4EHHSGUoSXgaG3XQIVA5ORACODkQArhODvVDrN6BQDUy6rpEQ4cjETH0sDYJapMx9S+Xypz9sEKS1oMlEIdGU1DWpCX8xMeBBpN1iU06NIx5JD7fJzfJwY7ZQLhzlMuVh/kmHuyYK7xQhkxKo/k0ZZFt8P5rgKvGUIcGCe0wIl4AAAD//3gw6e4AAAAGSURBVAMAsSNqVNqzrOgAAAAASUVORK5CYII=";
+  var MASKS = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAEACAYAAACOKzdSAAAA3UlEQVR4AeyWwQ6DMAxDs03w/98LmjYHX/GWA0KBWmpywVDz4iKeEfH5VSnAdb0sIBtzMAcSYO+ShzfsyEqTCwSyUrBCIOsYgdwfWy/HbCHfAFuspS1sMgwqYgtSKTCbMuO1V/kEJ6qYqEuQHGSa/l2MyMOLQ62XBWRjDuZAAuzOQy8OdCO6h0Uw5mAOJMDuPJgDCbA7D704PGBHVg5rgkBWCmYIZKVA3o0bp5ME0iA8zAN5+DuLDqAuYdKgonZ4DaoI6h6xf+GLKiu/tLiulwVkYw79ONDRTh9kWF8AAAD//2NmivcAAAAGSURBVAMAVVSaCKRx+DAAAAAASUVORK5CYII=",
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAEACAYAAACOKzdSAAAA4ElEQVR4AeyT0QrCMBRDi75s//+xG4hgboNviy30ReWANyKmWXua3Vprj09ThkOGOGU4ZYhThrhaC48yxNUynGUYJgwN648gofXLAnWb6+R6YdZRP/UGxak3S//nDwazgQMcTMBKH+BgAlb6AAcTsNIHOJiAlT7AwQSs39IH7yYomzQYOMDBBKz0AQ4mYKUPcDABK32AgwlY6QMcTMBKH36Mw137jVO3uckQpwy7DHGmDDFeyRsJrfOZ4hDvQST3SuhR+nH5XYb/SYgnqWNenv/NpQxxtUyd5NCw/oi1hBcAAAD//9ctIIMAAAAGSURBVAMAq2D52V6uDs4AAAAASUVORK5CYII="];
 
   var cfg = {
     dispScaleAt64: 90,   // measured at a 64px bar; scaled to the real height below
@@ -129,25 +135,7 @@
   // The map has to be a raster PNG. An SVG data URI does not load in feImage
   // inside backdrop-filter. The profile goes in alpha, which no colour management
   // touches; the filter's colour matrix moves it into B and sets R to 0.5.
-  function columnURI(h, at) {         // an 8px-wide picture whose alpha runs down as at(y)
-    var w = 8, cv = document.createElement("canvas");
-    cv.width = w; cv.height = h;
-    var ctx = cv.getContext("2d"), img = ctx.createImageData(w, h);
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) img.data[(y * w + x) * 4 + 3] = Math.max(0, Math.min(255, Math.round(at(y))));
-    ctx.putImageData(img, 0, 0);
-    return cv.toDataURL("image/png");
-  }
-
-  // Both depend only on the profile, so they are built once. Each mask is solid at the
-  // two edges of the bar and fades to nothing between a and b.
-  var mapURI = columnURI(DISP_MAP.length, function (y) { return Math.max(1, DISP_MAP[y]); });
-  var maskURIs = steps.map(function (st) {
-    return columnURI(256, function (y) {
-      var d = Math.min(y + 0.5, 255.5 - y) / 256;
-      return 255 * (d <= st.a ? 1 : d >= st.b ? 0 : (st.b - d) / (st.b - st.a));
-    });
-  });
-  var pictures = [{ el: dispImg, uri: mapURI }].concat(maskURIs.map(function (u, i) { return { el: document.getElementById("glassEdgeMask" + i), uri: u }; }));
+  var pictures = [{ el: dispImg, uri: MAP }].concat(MASKS.map(function (u, i) { return { el: document.getElementById("glassEdgeMask" + i), uri: u }; }));
 
   function layout() {
     // The reference assumes a fixed 64px bar. This nav is 60px, and wraps to two
